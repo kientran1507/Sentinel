@@ -144,3 +144,9 @@ will switch from its existing immediate sender to an outbox path without sending
 through both. Then validate disposable PostgreSQL contracts and review production
 rollout. No live notification test, credentials, bot startup, scheduler activation
 or production migration is authorized or performed by these offline tests.
+
+Subsequent development implements the [admission-control contract](milestone-4-notification-policy.md)
+for all public enqueue paths. The earlier 530-test result above remains the
+historical outbox checkpoint; the current admission slice has its own frozen
+source and validation record. Runtime activation and provider binding decisions
+remain separate.

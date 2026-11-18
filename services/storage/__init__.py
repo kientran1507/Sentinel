@@ -15,7 +15,7 @@ from .event_retention import EventRetentionResult, SecurityEventRetention
 from .detections import DetectionRepository
 from .incidents import IncidentConflictError, IncidentRepository
 from .deliveries import DeliveryConflictError, DeliveryRepository
-from .outbox import OutboxConflictError, OutboxRepository
+from .outbox import OutboxAdmissionError, OutboxConflictError, OutboxRepository
 
 __all__ = [
     "DEFAULT_DATABASE_PATH",
@@ -49,6 +49,7 @@ __all__ = [
     "DeliveryConflictError",
     "OutboxRepository",
     "OutboxConflictError",
+    "OutboxAdmissionError",
     "Storage",
     "StorageError",
     "StorageInitializationError",

@@ -34,6 +34,12 @@ development. It is not connected to this runtime pipeline or any scheduler.
 Generic transport errors stop as uncertain; real adapters have not been changed
 to claim guaranteed non-acceptance for retries. Tests use fixture senders only.
 
+Development [admission controls](../development/milestone-4-notification-policy.md)
+now filter new outbox jobs by severity, active capacity and fixed-window noise
+budgets, with durable rejection reasons. They do not rewrite alerts, resolve
+findings or throttle HTTP attempts. No admission policy is connected to the
+running immediate sender.
+
 ```text
 sentinel notification test --provider discord
 sentinel notification test --provider telegram

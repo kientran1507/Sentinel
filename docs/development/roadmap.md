@@ -53,8 +53,11 @@ unit/SQLite regression passed (505 tests; 230 PostgreSQL skips). An
 [explicit outbox](milestone-4-outbox.md) now provides durable claims and bounded
 dispatch outside the runtime; owner unit/SQLite regression passed (530 tests;
 250 PostgreSQL skips). Live destination bindings and retry classification,
-automatic correlation policy, admission/storm prevention
-and severity policies remain subsequent work.
+automatic correlation policy and runtime integration remain subsequent work.
+The [admission-control slice](milestone-4-notification-policy.md) adds immutable
+severity/capacity profiles and fixed-window destination/group budgets. Owner
+unit/SQLite regression passed (550 tests; 265 PostgreSQL skips). It does not
+activate dispatch or certify provider throttling.
 
 Before production reliance, separately validate backup/restore, upgrades with
 stopped writers, platform delivery, real network-partition timeouts, retention

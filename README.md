@@ -19,6 +19,8 @@ additive schema changes are not deployed to the accepted running image.
 An [explicit durable outbox](docs/development/milestone-4-outbox.md) now supports
 offline-tested controlled dispatch. It is not wired into runtime sending or a
 background scheduler; production continues to use the accepted image unchanged.
+Its [admission controls](docs/development/milestone-4-notification-policy.md) now
+enforce severity, queue capacity and repeated-alert budgets with durable decisions.
 
 Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; every newer interpreter/dependency combination has not been certified.
 

@@ -35,8 +35,10 @@ class OutboxContract:
     def audit_rows(self):
         with self.storage.transaction() as connection:
             return {table: [dict(row) for row in connection.execute("SELECT * FROM " + table +
-                         (" ORDER BY job_id, attempt_no" if table == "notification_outbox_attempts" else " ORDER BY 1")).fetchall()]
-                    for table in ("notification_outbox", "notification_outbox_attempts", "notification_deliveries")}
+                         (" ORDER BY job_id, attempt_no" if table == "notification_outbox_attempts" else
+                          " ORDER BY network_scope, destination" if table == "notification_admission_policies" else " ORDER BY 1")).fetchall()]
+                    for table in ("notification_outbox", "notification_outbox_attempts", "notification_deliveries",
+                                  "notification_admissions", "notification_admission_policies")}
 
     def dispatcher(self, provider, clock=None, repository=None):
         return OutboxDispatcher(repository or self.outbox, network_scope="lab",

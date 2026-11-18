@@ -115,7 +115,8 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement scoped send-attempt history and read-only inspection; [505 unit/SQLite tests passed](docs/development/milestone-4-delivery-history.md), new PostgreSQL acceptance pending.
 - [x] Implement explicit durable dispatch and conservative uncertain-outcome handling with bounded attempts; [530 unit/SQLite tests passed](docs/development/milestone-4-outbox.md), new PostgreSQL acceptance pending.
 - [ ] Integrate reviewed destination bindings and retry classification without duplicate immediate/outbox sends.
-- [ ] Add admission capacity, cross-alert storm prevention and severity policies.
+- [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md), PostgreSQL pending.
+- [ ] Add safe operator queue inspection and define dispatch cadence/provider throttling before activation.
 - [ ] Validate rollout, recovery and compatibility before any production migration.
 
 ## Milestone 5: API and Dashboard

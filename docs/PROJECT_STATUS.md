@@ -35,6 +35,13 @@ stop as uncertain; no runtime worker, scheduler or live binding is activated.
 Owner regression passed: 530 passed, 250 PostgreSQL skips, zero errors/failures.
 PostgreSQL 9 / SQLite 13 remain development-only; production is unchanged.
 
+The [notification admission slice](development/milestone-4-notification-policy.md)
+adds pinned severity/capacity profiles and fixed-window destination/repeated-alert
+budgets, serialized across independent writers. Accepted/rejected decisions survive
+replay and restart; all public enqueue paths enforce them. Owner regression passed:
+550 passed, 265 PostgreSQL skips, zero errors/failures. PostgreSQL 10 / SQLite 14
+remain development-only. No runtime dispatch or provider throttling is activated.
+
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.
 - SQL repositories for legacy device records, assets, address summaries, separate assignment intervals, observations, device events, and alerts.

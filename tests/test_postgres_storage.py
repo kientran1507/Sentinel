@@ -32,12 +32,13 @@ from tests.test_incident_commands import IncidentCommandsContract
 from tests.test_deliveries import DeliveryRepositoryContract
 from tests.test_delivery_commands import DeliveryCommandsContract
 from tests.test_outbox import OutboxContract
+from tests.test_admission import AdmissionContract
 
 
 TEST_DATABASE_URL = os.getenv("SENTINEL_TEST_DATABASE_URL")
 
 
-class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, unittest.TestCase):
+class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, unittest.TestCase):
     def setUp(self):
         if not TEST_DATABASE_URL:
             self.skipTest("SENTINEL_TEST_DATABASE_URL is not configured")
@@ -645,3 +646,32 @@ class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepository
         self.assertIsNone(self.admin.execute("SELECT to_regclass(%s)", (self.schema + ".notification_outbox",)).fetchone()[0])
         self.storage.initialize()
         self.assertEqual(DeliveryRepository(self.storage).get(value.attempt_id, network_scope="lab"), value)
+
+    def previous_admission_schema(self):
+        repository = self.admission_repository()
+        job = self.admit_alert(repository).job
+        with self.storage.transaction() as connection:
+            connection.execute("DROP TABLE notification_admissions")
+            connection.execute("DROP TABLE notification_admission_policies")
+            connection.execute("UPDATE storage_metadata SET schema_version=9")
+        self.storage.close()
+        return job
+
+    def test_admission_upgrade_preserves_version_nine_job_without_decision_backfill(self):
+        job = self.previous_admission_schema()
+        self.storage.initialize()
+        repository = self.admission_repository()
+        self.assertEqual(repository.get(job.job_id, network_scope="lab"), job)
+        self.assertIsNone(repository.get_admission(job.job_id, network_scope="lab"))
+        self.assertEqual(repository.admission_decisions(network_scope="lab"), [])
+
+    def test_admission_failed_upgrade_rolls_back_version_nine_and_recovers(self):
+        job = self.previous_admission_schema()
+        broken = Migration(10, "failed admission upgrade", MIGRATIONS[9].statements + ("INVALID SQL",))
+        with patch("services.storage.migrations.MIGRATIONS", MIGRATIONS[:9] + (broken,)):
+            with self.assertRaises(StorageInitializationError):
+                self.storage.initialize()
+        self.assertEqual(self.admin.execute(f"SELECT schema_version FROM {self.schema}.storage_metadata").fetchone()[0], 9)
+        self.assertIsNone(self.admin.execute("SELECT to_regclass(%s)", (self.schema + ".notification_admissions",)).fetchone()[0])
+        self.storage.initialize()
+        self.assertEqual(self.admission_repository().get(job.job_id, network_scope="lab"), job)

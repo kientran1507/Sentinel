@@ -154,6 +154,27 @@ OUTBOX_STATEMENTS = (
 )
 
 
+ADMISSION_STATEMENTS = (
+    """CREATE TABLE IF NOT EXISTS notification_admission_policies (
+        network_scope TEXT NOT NULL, destination TEXT NOT NULL, provider TEXT NOT NULL,
+        policy TEXT NOT NULL, last_observed_at TEXT NOT NULL,
+        PRIMARY KEY (network_scope, destination)
+    )""",
+    """CREATE TABLE IF NOT EXISTS notification_admissions (
+        job_id TEXT PRIMARY KEY, network_scope TEXT NOT NULL, destination TEXT NOT NULL, alert_id TEXT NOT NULL,
+        request_digest TEXT NOT NULL, group_key TEXT NOT NULL, policy_digest TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('accepted', 'rejected')), reason TEXT,
+        observed_at TEXT NOT NULL, window_start TEXT NOT NULL, window_end TEXT NOT NULL,
+        CHECK ((status='accepted' AND reason IS NULL) OR (status='rejected' AND reason IS NOT NULL
+            AND reason IN ('severity', 'capacity', 'destination-rate', 'group-rate'))),
+        FOREIGN KEY (network_scope, destination) REFERENCES notification_admission_policies(network_scope, destination)
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_admissions_scope_time ON notification_admissions (network_scope, observed_at, job_id)",
+    "CREATE INDEX IF NOT EXISTS idx_outbox_admission_window ON notification_outbox (network_scope, destination, created_at, job_id)",
+    "CREATE INDEX IF NOT EXISTS idx_outbox_destination_status ON notification_outbox (network_scope, destination, status)",
+)
+
+
 MIGRATIONS = (
     Migration(
         1,
@@ -223,6 +244,7 @@ MIGRATIONS = (
     Migration(7, "scoped incidents and operator timelines", INCIDENT_STATEMENTS),
     Migration(8, "notification send-attempt history", DELIVERY_STATEMENTS),
     Migration(9, "explicit bounded notification dispatch", OUTBOX_STATEMENTS),
+    Migration(10, "scoped notification admission policy", ADMISSION_STATEMENTS),
 )
 
 

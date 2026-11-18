@@ -10,11 +10,11 @@ from .base import Storage, StorageError, StorageInitializationError, StorageNotI
 from .config import get_database_path
 from .migrations import (ADDRESS_HISTORY_STATEMENTS, SECURITY_EVENT_STATEMENTS, DETECTION_STATEMENTS,
                          DETECTION_AUDIT_STATEMENTS, DETECTION_ACKNOWLEDGEMENT_STATEMENTS, INCIDENT_STATEMENTS,
-                         DELIVERY_STATEMENTS, OUTBOX_STATEMENTS)
+                         DELIVERY_STATEMENTS, OUTBOX_STATEMENTS, ADMISSION_STATEMENTS)
 
 
 PathLike = Union[str, Path]
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 
 
 class SQLiteStorage(Storage):
@@ -226,6 +226,9 @@ class SQLiteStorage(Storage):
                         connection.execute(statement)
                 if version is None or version[0] < 13:
                     for statement in OUTBOX_STATEMENTS:
+                        connection.execute(statement)
+                if version is None or version[0] < 14:
+                    for statement in ADMISSION_STATEMENTS:
                         connection.execute(statement)
                 connection.execute(
                     "INSERT OR IGNORE INTO storage_metadata (id, schema_version) VALUES (1, ?)",
