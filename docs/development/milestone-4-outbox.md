@@ -1,5 +1,13 @@
 # Milestone 4: explicit bounded notification dispatch
 
+Cross-backend follow-up (2026-11-18): the
+[isolated SQLite/PostgreSQL run](milestone-4-postgresql-validation.md) passed all
+819 cases, including 267 PostgreSQL cases, with no skips and successful cleanup.
+This supersedes the initial PostgreSQL-pending notes retained in this slice's
+historical validation below. A concurrent incident-creation defect found during
+that follow-up was fixed without changing schema or the winning-audit contract.
+Production remains unchanged.
+
 Implemented and unit/SQLite validated on 2026-11-18, following
 [send-attempt history](milestone-4-delivery-history.md). This adds a durable outbox
 repository and an explicitly invoked dispatcher. Nothing enqueues or dispatches

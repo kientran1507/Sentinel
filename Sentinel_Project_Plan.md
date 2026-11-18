@@ -108,14 +108,14 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement scoped first-review persistence, actor/reason/time validation, and additive development migrations.
 - [x] Expose acknowledgement and bounded audit details through the existing authorized commands.
 - [x] Pass dependency-complete unit/SQLite regression (455 passed; 189 PostgreSQL cases deliberately skipped).
-- [ ] Run the new shared contracts and migrations against a dedicated disposable PostgreSQL database.
+- [x] Run the new shared contracts and migrations against isolated disposable PostgreSQL: [819 total tests passed, including 267 PostgreSQL cases; no skips](docs/development/milestone-4-postgresql-validation.md).
 - [x] Define incident identity, explicit finding links and investigation timelines.
 - [x] Add incident actions and audit history with scope and authorization checks; [482 unit/SQLite tests passed](docs/development/milestone-4-incidents.md).
 - [ ] Decide automatic related-alert/finding correlation policy separately from explicit links.
-- [x] Implement scoped send-attempt history and read-only inspection; [505 unit/SQLite tests passed](docs/development/milestone-4-delivery-history.md), new PostgreSQL acceptance pending.
-- [x] Implement explicit durable dispatch and conservative uncertain-outcome handling with bounded attempts; [530 unit/SQLite tests passed](docs/development/milestone-4-outbox.md), new PostgreSQL acceptance pending.
+- [x] Implement scoped send-attempt history and read-only inspection; [505 unit/SQLite tests passed](docs/development/milestone-4-delivery-history.md).
+- [x] Implement explicit durable dispatch and conservative uncertain-outcome handling with bounded attempts; [530 unit/SQLite tests passed](docs/development/milestone-4-outbox.md).
 - [ ] Integrate reviewed destination bindings and retry classification without duplicate immediate/outbox sends.
-- [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md), PostgreSQL pending.
+- [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md).
 - [ ] Add safe operator queue inspection and define dispatch cadence/provider throttling before activation.
 - [ ] Validate rollout, recovery and compatibility before any production migration.
 

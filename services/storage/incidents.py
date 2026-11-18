@@ -45,7 +45,7 @@ class IncidentRepository:
         with self.storage.transaction() as connection:
             inserted = connection.execute(
                 "INSERT INTO incidents (incident_id, network_scope, case_key, title, created_at, updated_at, status) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'open') ON CONFLICT(incident_id) DO NOTHING",
+                "VALUES (?, ?, ?, ?, ?, ?, 'open') ON CONFLICT DO NOTHING",
                 (incident.incident_id, network_scope, case_key, incident.title,
                  _time(incident.created_at), _time(incident.updated_at)),
             ).rowcount == 1

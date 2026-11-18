@@ -42,7 +42,7 @@ The [first acknowledgement slice](milestone-4-acknowledgement.md), started
 2026-11-18, implements a scoped first-review audit, authorized commands and
 additive development migrations. Existing finding evidence and resolution remain
 intact. Owner accepted-image unit/SQLite regression passed (455 tests); new disposable
-PostgreSQL acceptance remains pending. Nothing has been deployed to production.
+PostgreSQL acceptance was initially pending and is closed by the later cross-backend follow-up below. Nothing has been deployed to production.
 
 The next slice adds [explicit investigation cases](milestone-4-incidents.md):
 scoped identity, operator-selected finding links, notes, resolution and immutable
@@ -58,6 +58,12 @@ The [admission-control slice](milestone-4-notification-policy.md) adds immutable
 severity/capacity profiles and fixed-window destination/group budgets. Owner
 unit/SQLite regression passed (550 tests; 265 PostgreSQL skips). It does not
 activate dispatch or certify provider throttling.
+
+The [cross-backend follow-up](milestone-4-postgresql-validation.md) closes the
+new PostgreSQL gate: all 819 tests passed, including 267 PostgreSQL cases, with
+no skips. It found and fixed incident creation's concurrent secondary-key conflict;
+the isolated fixture cleaned up successfully. The earlier skip counts above
+remain historical per-slice results. No code has been deployed to production.
 
 Before production reliance, separately validate backup/restore, upgrades with
 stopped writers, platform delivery, real network-partition timeouts, retention

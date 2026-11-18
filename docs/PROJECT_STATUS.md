@@ -12,7 +12,7 @@ Milestone 3's foundation adds PostgreSQL migration 4 / SQLite schema 8 for findi
 
 ## Implemented
 
-Milestone 4 started on 2026-11-18 with [finding acknowledgement](development/milestone-4-acknowledgement.md): independent first-review audits, scoped authorized commands and additive PostgreSQL 6 / SQLite 10 development schemas. Four model tests, nine backend-focused SQLite checks and the owner accepted-image regression pass (455 passed, 189 PostgreSQL skips, zero errors/failures). New PostgreSQL integration remains pending in the first-slice record. Production remains unchanged; Milestone 4 is not complete.
+Milestone 4 started on 2026-11-18 with [finding acknowledgement](development/milestone-4-acknowledgement.md): independent first-review audits, scoped authorized commands and additive PostgreSQL 6 / SQLite 10 development schemas. Four model tests, nine backend-focused SQLite checks and the owner accepted-image regression pass (455 passed, 189 PostgreSQL skips, zero errors/failures). PostgreSQL was initially skipped in the first-slice record; the cross-backend follow-up below closes that gate. Production remains unchanged; Milestone 4 is not complete.
 
 The [incident slice](development/milestone-4-incidents.md) adds operator-created
 cases, finding links, notes, immutable audit timelines and scoped resolution.
@@ -26,7 +26,7 @@ adds scoped per-provider send-attempt records and read-only paginated commands.
 Unknown completion is distinct from provider success/failure; audit errors preserve
 existing sending behavior. PostgreSQL 8 / SQLite 12 are development-only. Owner
 accepted-image regression passed: 505 passed, 230 PostgreSQL skips, zero errors/
-failures. Automatic retries remain disabled; new PostgreSQL validation is pending.
+failures. Automatic runtime retries remain disabled; the follow-up below validates the new PostgreSQL contracts.
 
 The [explicit outbox slice](development/milestone-4-outbox.md) adds frozen
 message snapshots, scoped logical destinations, atomic claims/shared history
@@ -41,6 +41,14 @@ budgets, serialized across independent writers. Accepted/rejected decisions surv
 replay and restart; all public enqueue paths enforce them. Owner regression passed:
 550 passed, 265 PostgreSQL skips, zero errors/failures. PostgreSQL 10 / SQLite 14
 remain development-only. No runtime dispatch or provider throttling is activated.
+
+Latest [cross-backend acceptance](development/milestone-4-postgresql-validation.md)
+passed all **819 tests**, including **267 PostgreSQL cases**, with no skips, errors
+or failures. It found and fixed concurrent incident creation on the secondary
+scoped case-key constraint. The separate Unix-socket PostgreSQL fixture cleaned
+up successfully. Earlier per-slice skip counts are historical; runtime integration
+and Milestone 4 rollout remain unfinished. Checkpoints are local-only by owner
+request, and no production change was made.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.
@@ -59,7 +67,7 @@ remain development-only. No runtime dispatch or provider throttling is activated
 
 ## Verification Boundaries
 
-The configured runtime uses PostgreSQL. Acceptance uses a freshly provisioned disposable database on that server, with an isolated schema per test and cleanup afterward. Coverage includes initialization/upgrade rollback, atomic reconciliation, promotion, historical queries, independent connections, scoped replay, stale evidence, source provenance, command restart/failure behavior, and recovery after terminating only owned test sessions.
+The configured runtime uses PostgreSQL. Historical inventory acceptance used a separate disposable database on that server. The latest Milestone 4 run instead used a fresh isolated PostgreSQL container with a private Unix socket, an isolated schema per test and guarded resource cleanup; it did not connect to production. Coverage includes initialization/upgrade rollback, atomic reconciliation, promotion, historical queries, independent connections, scoped replay, stale evidence, source provenance, command restart/failure behavior, and recovery after terminating only owned test sessions.
 
 Normal PostgreSQL test discovery requires `SENTINEL_TEST_DATABASE_URL`; missing configuration skips those tests without falling back to runtime data. The checkpoint validation supplies a disposable database connection directly to the test module without changing environment values.
 

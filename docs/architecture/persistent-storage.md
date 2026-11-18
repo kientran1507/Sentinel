@@ -102,6 +102,11 @@ Initialization rejects a stored schema version newer than the code's supported v
 
 See [identity and observations](asset-identity.md) for global MAC policy, preserved intervals, freshness, and replay rules. Shared acceptance tests run against SQLite and PostgreSQL; PostgreSQL has forced independent-writer overlap coverage and SQLite has independent-connection replay coverage.
 
+The latest [Milestone 4 cross-backend run](../development/milestone-4-postgresql-validation.md)
+passed 819 cases, including 267 PostgreSQL cases, in a separate network-none
+container fixture. It fixed concurrent incident insertion across both unique
+keys and completed guarded cleanup without connecting to production.
+
 The [acceptance matrix](../development/milestone-1-acceptance.md) records test coverage and results. PostgreSQL tests verify migration/rollback, reconciliation, history, command fallback, and recovery after terminating only test-owned sessions. PostgreSQL extracts alert snapshot IPs with a JSONB expression; SQLite uses `json_extract`.
 
 Session termination exercises disconnected-connection handling, not arbitrary network partitions, blackholed connections, DNS failures, or database-server failover. Writes remain synchronous: configured driver/network timeouts can delay monitoring. Backup/restore and production outage drills still need deployment-specific validation. See [test setup](../development/contributing.md).

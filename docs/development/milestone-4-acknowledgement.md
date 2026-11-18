@@ -1,5 +1,13 @@
 # Milestone 4: finding acknowledgement
 
+Cross-backend follow-up (2026-11-18): the
+[isolated SQLite/PostgreSQL run](milestone-4-postgresql-validation.md) passed all
+819 cases, including 267 PostgreSQL cases, with no skips and successful cleanup.
+This supersedes the initial PostgreSQL-pending notes retained in this slice's
+historical validation below. A concurrent incident-creation defect found during
+that follow-up was fixed without changing schema or the winning-audit contract.
+Production remains unchanged.
+
 Status: first implementation slice implemented and unit/SQLite validated, started 2026-11-18 on
 `codex/milestone-4-acknowledgement-20261118`, based on Milestone 3 checkpoint
 `a0a1ac4`. This is development code, not a production deployment or completion

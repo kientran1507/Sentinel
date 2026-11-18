@@ -203,6 +203,44 @@ class IncidentRepositoryContract:
         self.assertEqual(len(events), 3 if note_result else 2)
         self.assertTrue(all(event.timestamp <= closed.resolved_at for event in events))
 
+    def test_incident_concurrent_creation_keeps_one_complete_audit_across_natural_keys(self):
+        other = IncidentRepository(self.independent_storage())
+        for index in range(4):
+            barrier = Barrier(2)
+            def create(repository, actor, offset):
+                barrier.wait(timeout=5)
+                return self.create_incident(repository, case_key="parallel-" + str(index), actor_id=actor,
+                                            created_at=NOW + timedelta(seconds=offset))
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                left = executor.submit(create, self.incident_repository, "10", 0)
+                right = executor.submit(create, other, "20", 1)
+                first, duplicate = left.result(timeout=10), right.result(timeout=10)
+            self.assertEqual(first, duplicate)
+            events = self.timeline(first)
+            self.assertEqual(len(events), 1)
+            self.assertEqual((events[0].reason, events[0].timestamp), (first.title, first.created_at))
+            self.assertEqual(events[0].timestamp, NOW + timedelta(seconds=0 if events[0].actor_id == "10" else 1))
+
+    def test_incident_concurrent_conflicting_titles_preserve_only_the_winner(self):
+        other = IncidentRepository(self.independent_storage())
+        barrier = Barrier(2)
+        def create(repository, actor, title):
+            barrier.wait(timeout=5)
+            try:
+                return self.create_incident(repository, case_key="title-race", actor_id=actor, title=title)
+            except IncidentConflictError:
+                return None
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            left = executor.submit(create, self.incident_repository, "10", "Owner A")
+            right = executor.submit(create, other, "20", "Owner B")
+            results = [left.result(timeout=10), right.result(timeout=10)]
+        self.assertEqual(sum(value is not None for value in results), 1)
+        winner = next(value for value in results if value is not None)
+        events = self.timeline(winner)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].reason, winner.title)
+        self.assertEqual(events[0].actor_id, {"Owner A": "10", "Owner B": "20"}[winner.title])
+
     def test_incident_cursor_pages_cases_and_full_timeline_without_duplicates(self):
         repository = self.incident_repository
         for index in range(7):
