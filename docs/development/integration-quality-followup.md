@@ -1,0 +1,62 @@
+# Integration-quality follow-up
+
+The [suite audit](test-suite-audit-20261119.md) and
+[integration audit](integration-test-quality-audit.md) describe the frozen
+973-case baseline at `77c9f91`. Their inventories and measurements remain
+historical evidence; the additions below do not rewrite those results.
+
+## Six additive regressions accepted on 19 November 2026
+
+No existing test or production module was edited. Two new test files contain
+six methods, using table-driven provider/failure scenarios without multiplying
+the inherited backend contracts.
+
+| New test | What it establishes |
+|---|---|
+| [Interrupted host watch](../../tests/test_integration_quality_followup.py) | Real SSH parsing and CLI watch persistence retain all five complete canonical payloads, one AUTH-001 finding and its exact evidence after shutdown/reopen. Replaying after explicit resolution preserves every database table and the resolved lifecycle. The command runner is a fixture; no journal or SSH service is contacted. |
+| Repeated initialization | A persisted outbox job and the entire fixture database survive repeated initialize, close and reopen. This strengthens the final-flag-only idempotence oracle without deleting it. |
+| Provider composition success | Actual HTTPSJSONTransport, TelegramQueueSender/DiscordQueueSender, dispatcher and SQLite repositories compose correctly through verified GET/POST responses. Payload destination, disabled mentions, bounded response reads, closed responses, persisted success and no replay send are checked. Only the HTTP opener is replaced. |
+| Telegram HTTP-200 rejection matrix | Real response parsing and dispatch persist rejection, migration block or safe retry outcomes for fixture `ok=false` replies. No message POST follows failed verification, and state survives reopen. |
+| Malformed exhausted Discord budget | Missing, invalid and overlong reset delays block the real durable binding. Even a day-later explicit dispatch produces no POST or database-state change. |
+| [Subprocess failure contract](../../tests/test_command_runner_contract.py) | Specific failure classes/reasons, no diagnostic canary in exceptions, reaped owned child processes and closed pipes. No database or external source is involved. |
+
+The subprocess test also ran directly on the host with the standard library:
+one method passed, including its four failure subcases. No host environment or
+dependency installation was needed.
+
+The owner-executed isolated accepted-image regression passed **979/979 tests**,
+including the existing **332 PostgreSQL cases**, with zero failures, errors or
+skips. Both test exits were zero and guarded cleanup passed. Existing pinned
+images, network none, a private PostgreSQL Unix socket and disposable databases
+were used, with a combined 640 MiB container limit. All original tests stayed
+byte-for-byte unchanged. No production database/configuration, service, live
+provider, deployment or Git push was involved.
+
+Sanitized result SHA-256:
+
+```text
+24ff87e62b3e516ae5b19372390a40558318d5ee0e62d235e22150dcdeef433e
+```
+
+The private execution review and raw reports are retained at
+`/home/melikecatto/sentinel-acceptance/integration-quality-followup-20261119.ahc7o7pz`.
+
+## Clarification of the subprocess recommendation
+
+The original audit recommended narrowing a broad exception assertion to
+`SourceUnavailable`. Source inspection and the new passing regression establish
+the current distinction: `read_command` raises `SourceUnavailable` for output
+limits, nonzero exit and stderr diagnostics, while its future timeout propagates
+`TimeoutError`. The host collector classifies either as unavailable. The new
+test checks those actual narrow types and owned-child cleanup; it does not
+silently change the production exception contract.
+
+## Remaining scope
+
+These remain in-process/fixture integrations, not running-service end-to-end
+acceptance. They do not add finding-to-alert forwarding, an automatic outbox
+worker, live credentials or providers, crash-safe source cursors, production
+outage recovery, sustained throughput or a population false-positive measure.
+The original audit's architectural and operational limits remain in force.
+
+Load and mutation tests remain unexecuted and require the owner's approval.

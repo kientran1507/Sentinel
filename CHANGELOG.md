@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Audited all 973 baseline tests and 704 integration executions; added six focused regressions for durable shutdown/replay, real sender/transport/outbox composition and owned-child cleanup. Isolated validation passed 979 tests with no production-code or existing-test changes; detection-to-notification forwarding remains outside the implemented pipeline.
+
 - Added explicit pinned Discord/Telegram queue adapters with pre-send identity checks, bounded no-redirect HTTPS, conservative send outcomes and durable shared rate-limit waits/blocks. PostgreSQL 14 / SQLite 18 add empty pin/limit tables; isolated regression passed all 973 tests (332 PostgreSQL), with no skips and successful cleanup; production remains unchanged.
 - Added explicit queue-only notification intake and a programmatic runtime construction option with metadata receipts, independent destination failures and no immediate-send fallback. Isolated regression passed all 927 tests (315 PostgreSQL), with no skips and successful cleanup; normal CLI startup and production remain unchanged.
 - Added explicit durable destination dispatch pacing, atomic shared claim slots, retry-gap enforcement and metadata-only inspection; PostgreSQL 13 / SQLite 17 add an empty cadence table. Isolated regression passed all 900 tests (305 PostgreSQL), with no skips and successful cleanup; no sender, scheduler or production policy is activated.

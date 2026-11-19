@@ -1,0 +1,14 @@
+{
+  "definitions_screened": 419,
+  "no_direct_assertion_definitions": [],
+  "broad_exception_assertions": [
+    {
+      "file": "tests/test_host_telemetry.py",
+      "method": "test_command_runner_bounds_time_output_and_discards_diagnostics",
+      "method_line": 133,
+      "assertion": "self.assertRaises(Exception)"
+    }
+  ],
+  "mutation_testing_performed": false,
+  "runtime_tests_rerun_for_this_audit": false
+}

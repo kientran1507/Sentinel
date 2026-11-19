@@ -1,0 +1,34 @@
+{
+  "integration_executions": 704,
+  "distinct_integration_definitions": 419,
+  "classifications": {
+    "Real integration": 498,
+    "Partial integration": 188,
+    "Misclassified": 14,
+    "Mock-heavy": 4
+  },
+  "distinct_definition_classifications": {
+    "Real integration": 309,
+    "Partial integration": 100,
+    "Misclassified": 8,
+    "Mock-heavy": 2
+  },
+  "by_backend": {
+    "sqlite": {
+      "Real integration": 263,
+      "Partial integration": 97,
+      "Misclassified": 8,
+      "Mock-heavy": 2
+    },
+    "postgresql": {
+      "Real integration": 234,
+      "Partial integration": 90,
+      "Mock-heavy": 2,
+      "Misclassified": 6
+    },
+    "none/fixture": {
+      "Partial integration": 1,
+      "Real integration": 1
+    }
+  }
+}

@@ -94,6 +94,16 @@ and successful cleanup.
 PostgreSQL 14 / SQLite 18 add empty tables without pinning old work. No live
 credential lookup, provider probe, real message or production activation occurs.
 
+The [integration-quality follow-up](development/integration-quality-followup.md)
+adds six regressions without rewriting existing tests or production modules.
+Its isolated accepted-image run passed **979 tests**, including the same
+**332 PostgreSQL cases**, with zero skips/errors/failures and successful cleanup.
+It strengthens durable shutdown/replay, real provider-adapter/transport/dispatcher
+composition and subprocess cleanup. The [suite audit](development/test-suite-audit-20261119.md)
+and [integration audit](development/integration-test-quality-audit.md) retain the
+973-case baseline and its measured limits. Finding-to-notification forwarding,
+an automatic dispatch worker and production activation remain unimplemented.
+
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.
 - SQL repositories for legacy device records, assets, address summaries, separate assignment intervals, observations, device events, and alerts.
