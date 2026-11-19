@@ -201,7 +201,7 @@ Fixture journal text -- mock command runner --> collect_host + SSH parser
 
 Fixture device/client models --> collector/monitor + PresenceTracker --> DeviceEvent
      |--> normalization + canonical storage --> DetectionEngine --> finding storage
-     `--> synchronous EventBus --> AlertEngine --> alert history
+     `--> synchronous test EventBus --> AlertEngine --> alert history
                                    --> recording/mock provider OR real queue/admission DB
                                                               --> explicit dispatcher
                                                                   --> fixture transport
@@ -221,10 +221,16 @@ This is a **verified current architectural limitation**, not merely a missing as
 | Serialized canonical JSONL | CLI + actual file parsing/validation + persistence + all five default activity policies in [test_activity_cli_import_reaches_all_five_default_policies](../../tests/test_activity_detection.py#L275) | These are already-normalized event records, not original network/authentication logs. No source service or alert dispatch. |
 | Router client models | Real ZTECollector merge/evidence handling + persistence + normalization/repositories | HTTP/authentication/firmware XML/JSON parser boundary is bypassed by mocked client methods. Separate client/parser tests do not compose that path with storage/detection. |
 | Constructed presence events | Real event bus + alert engine + durable history/queue admission + recording/mock providers | No actual source/parser, and the bus is normally configured synchronously in these tests. Production asynchronous queueing/shutdown is not demonstrated by this path. |
-| Existing queued job | Real dispatcher + real SQL claims/audit + mostly fake senders; selected tests compose real TelegramQueueSender with fake HTTP transport | No provider receipt or real HTTPS transport. The unpinned-sender test intentionally never calls the real sender. There is no corresponding real DiscordQueueSender-to-outbox composition in this integration subset. |
+| Existing queued job | Real dispatcher + real SQL claims/audit + mostly fake senders; selected tests compose real TelegramQueueSender with fake HTTP transport | No provider receipt or actual HTTPS exchange. The unpinned-sender test intentionally never calls the sender. The original subset lacked DiscordQueueSender-to-outbox composition; the later [additions](integration-quality-followup.md) close that fixture-composition gap for both senders. |
 | PostgreSQL session | Real database service and server-side session/locking behavior | A running database alone does not make the whole SIEM test end-to-end. No deployed Sentinel process, actual source and actual notification endpoint are exercised together. |
 
 The [OutboxDispatcher module](../../services/alerting/dispatch.py#L1) explicitly describes bounded dispatch **not registered as a runtime/background worker**. A persisted queue and passing `dispatch_one` tests do not prove automatic drain, startup recovery or shutdown flush in the deployed application.
+
+The later seven additions strengthen raw parser → finding state, interrupted
+watch persistence and actual sender/transport/dispatcher composition. Their
+remaining outer source/HTTP replacements are explicit in the
+[seven-case assessment](integration-reliability-observations/additive-test-assessment.csv).
+They add no actual-service whole-SIEM end-to-end case.
 
 **Complete actual-service end-to-end tests in the discovered 973-case suite: zero.** Separate owner-executed Milestone 3 lab evidence is useful, but is not an automated whole-pipeline service test, throughput certification or external-provider acceptance.
 
