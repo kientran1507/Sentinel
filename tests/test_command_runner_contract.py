@@ -2,6 +2,7 @@
 import subprocess
 import sys
 import unittest
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from unittest.mock import patch
 
 from services.telemetry.commands import SourceUnavailable, read_command
@@ -13,7 +14,7 @@ class TestCommandRunnerContract(unittest.TestCase):
             ("print('x' * 1024)", {"max_bytes": 16}, SourceUnavailable, "output_limit"),
             ("import sys; sys.stderr.write('fixture-private-canary')", {}, SourceUnavailable, "command_diagnostic"),
             ("import sys; sys.stderr.write('fixture-private-canary'); sys.exit(3)", {}, SourceUnavailable, "command_failed"),
-            ("import time; time.sleep(10)", {"timeout": 0.1}, TimeoutError, None),
+            ("import time; time.sleep(10)", {"timeout": 0.1}, FutureTimeoutError, None),
         )
         real_popen = subprocess.Popen
         for program, settings, error_type, reason in cases:

@@ -77,9 +77,18 @@ The original audit recommended narrowing a broad exception assertion to
 `SourceUnavailable`. Source inspection and the new passing regression establish
 the current distinction: `read_command` raises `SourceUnavailable` for output
 limits, nonzero exit and stderr diagnostics, while its future timeout propagates
-`TimeoutError`. The host collector classifies either as unavailable. The new
+`concurrent.futures.TimeoutError` (an alias of built-in `TimeoutError` on the
+validated Python 3.11 runtime). The host collector classifies either as unavailable. The new
 test checks those actual narrow types and owned-child cleanup; it does not
 silently change the production exception contract.
+
+Portability review corrected only the newly added subprocess assertion to import
+the futures exception explicitly. Python made it a built-in alias in 3.11;
+[the documented version change](https://docs.python.org/3.11/library/concurrent.futures.html#concurrent.futures.TimeoutError)
+matters because the project's declared minimum is 3.10. The original 973 test
+files and application code remain unchanged. The corrected method passed on
+the local Python 3.11 runtime; this is not a claim that a full Python 3.10 run
+has occurred. Earlier sealed reports retain their original source copies.
 
 ## Remaining scope
 
