@@ -4,7 +4,8 @@
 
 - Applied the owner-approved per-record host JSON RecursionError isolation fix,
   retaining valid records around a malformed line. The new parser regression
-  passes locally; the 981-case cross-backend regression remains pending.
+  passes locally and in the 981-case cross-backend run (332 PostgreSQL), with no
+  skips/errors/failures and successful guarded cleanup.
 - Recorded measured 356/648-case feedback profiles (10.38/16.57 seconds) and
   actual SQLite/PostgreSQL interruption observations with successful fixture
   cleanup; transaction correction remains a separate owner decision.

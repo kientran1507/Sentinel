@@ -33,9 +33,13 @@
   "current_development_candidate": {
     "runnable_cases": 981,
     "approved_parser_regression_added": true,
-    "full_regression_passed": false,
+    "full_regression_passed": true,
     "fast_feedback_with_addition": 357,
     "sqlite_complete_with_addition": 649,
-    "enlarged_profile_timings_measured": false
+    "enlarged_profile_timings_measured": false,
+    "accepted_checkpoint": true,
+    "full_regression_source_commit": "ef086b997cb7f236be1ffe78e2faa38692a2a18b",
+    "full_regression_result_sha256": "9634f439b7cea270d7058cc74bec4969ea063b63ae3d3f048b948a5459ee950e",
+    "guarded_cleanup_passed": true
   }
 }

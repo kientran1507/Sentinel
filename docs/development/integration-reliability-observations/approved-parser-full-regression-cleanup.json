@@ -1,0 +1,9 @@
+{
+  "original_exit": 0,
+  "cleanup_passed": true,
+  "owned_pg_container": "ec2f0290c52efa427147367603373fac90720c8ae1700d365990fdabf353c6c5",
+  "owned_test_container": "d26fdfa40affafcdcfd69f75f602ab1f1d98fd90cd47f32dbaef5d3718ba6434",
+  "owned_socket_volume": "sentinel-m4-64ddc4c7d503466292f6c7c9cb065b76-socket",
+  "production_touched": false,
+  "images_pruned": false
+}

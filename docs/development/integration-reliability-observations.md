@@ -17,7 +17,7 @@ exclude.
 
 | Observation | Evidence level | Interpretation / current state |
 |---|---|---|
-| Deep JSON line discards valid host records | Actual parser reproduction with fixture input | Confirmed isolation defect; approved narrow fix passes locally, full regression pending. No remote trigger or permanent loss proved. |
+| Deep JSON line discards valid host records | Actual parser reproduction with fixture input | Confirmed isolation defect; approved narrow fix passed its local test and full 981-case regression. No remote trigger or permanent loss proved. |
 | Control-flow interruption leaks into a later commit | Actual SQLite and PostgreSQL adapters, independent connections | Confirmed for connection reuse on both backends; correction needs separate approval. Current shutdown closes its storage. |
 | Descendant pipes delay a command timeout | Actual finite Python subprocess family | Deadline/cleanup limit reproduced; behavior of real collection tools not tested. |
 | Rebuilding an alert changes the outbox identity | Actual alert/snapshot/job models | Replay assumption exposed; no duplicate durable job or delivered message demonstrated. |
@@ -61,8 +61,10 @@ The method passed locally (exit 0), checking bad-line positions before, between
 and after five valid records, one rejection and exact canonical payload equality.
 [Approval/application result](integration-reliability-observations/approved-parser-local-result.json)
 records original/new source hashes and the test hash. No existing test was edited.
-The 981-case full regression remains pending; no deployment/configuration/schema
-change, service restart, live source read or notification is authorized by this fix.
+The [981-case full regression](integration-reliability-observations/approved-parser-full-regression-result.json)
+now passed, including 332 PostgreSQL cases, with zero errors/failures/skips and
+successful cleanup. No deployment/configuration/schema change, service restart,
+live source read or notification was performed.
 
 ## 2. Control-flow interruption leaves SQLite and PostgreSQL transactions open
 
@@ -465,8 +467,8 @@ repository, schema, rule or production-data correction has been applied.
 
 1. Close canonical Unicode/JSON-filter compatibility gaps before treating accepted
    arbitrary input as safe for detection on either backend.
-2. Complete the full regression for the approved parser fix. Keep the
-   valid-record payload oracle and input accounting.
+2. Retain the accepted parser regression and valid-record payload oracle; its
+   981-case cross-backend gate is complete.
 3. Review the separate transaction cleanup fix and bounded regression now that
    interruption behavior is reproduced on both actual backends.
 4. Define the command deadline/owned-descendant cleanup contract and verify it

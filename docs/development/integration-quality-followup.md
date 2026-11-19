@@ -108,17 +108,21 @@ state preservation); five are partial integration with fixture sources/providers
 Six use real SQLite and one has no database. None adds PostgreSQL executions or
 true running-service end-to-end acceptance.
 
-| Checkpoint | Original unit category, not reclassified | Real integration | Partial integration | Mock-heavy | Unit-focused/misclassified integration | Total |
+| Checkpoint | Unit category (original 269 not reclassified) | Real integration | Partial integration | Mock-heavy | Unit-focused/misclassified integration | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Frozen original suite | 269 | 498 | 188 | 4 | 14 | 973 |
 | With seven accepted additions | 269 | 500 | 193 | 4 | 14 | 980 |
+| Approved parser checkpoint | 270 | 500 | 193 | 4 | 14 | 981 |
 
 The 14 unit-focused cases retain their original inventory placement in this
 comparison; they are not also added to the unit column. The 269 original unit
 cases were outside the deep per-integration reclassification. Thus this table
 does not pretend to certify the purity of every original unit label. Backend
 fixture counts become 376 SQLite, 332 PostgreSQL and 272 no-database/fixture
-executions across the whole suite, including the original unit category.
+executions across the 980-case checkpoint, including the original unit category.
+The approved pure-parser method adds one unit-style/no-database case: the accepted
+981-case checkpoint has 273 no-database/fixture executions, with SQLite/PostgreSQL
+counts unchanged. The original integration inventory stays a frozen 704-case record.
 
 The additions are not exhaustive. In particular, the labelled corpus checks
 documented policy cases rather than a population of real attacks, initialization
@@ -210,10 +214,33 @@ method. That method passed locally, including all three insertion positions and
 exact equality of the five preserved canonical payloads. No original test was
 edited, no other production module changed, and nothing was deployed.
 
-The development candidate is **981 cases**, including the unchanged 332
-PostgreSQL cases. Its full isolated regression is pending. The measured selector
+The approved parser checkpoint passed **981/981 cases**, including the unchanged
+**332 PostgreSQL cases**, with zero errors/failures/skips and successful guarded
+cleanup. The measured selector
 files stay frozen; adding the new parser selector gives 357 fast-feedback or
 649 complete non-PG cases, whose separate durations have not been measured.
 [Local approval/application result](integration-reliability-observations/approved-parser-local-result.json)
 records source/test hashes and the local exit status. Approval does not cover
 transaction, Unicode policy, admission-clock or notification architecture fixes.
+
+## Approved parser full regression completed
+
+The retained owner-executed result from
+`/home/melikecatto/sentinel-acceptance/host-json-isolation-regression-20261119.kx82pa1n`
+confirms 981 passed and 332 actual PostgreSQL executions. The frozen Python source
+matches local code at `ef086b997cb7f236be1ffe78e2faa38692a2a18b`.
+Client/container outcome and guarded cleanup exited zero; production was not
+touched and images were not pruned. This result closes the parser regression
+gate without repeating any completed tests or modifying original cases.
+
+[Full result](integration-reliability-observations/approved-parser-full-regression-result.json),
+SHA-256 `9634f439b7cea270d7058cc74bec4969ea063b63ae3d3f048b948a5459ee950e`.
+[Cleanup result](integration-reliability-observations/approved-parser-full-regression-cleanup.json),
+SHA-256 `dd2ac7bdaaffbced4aec81054df0b3ff95bbb8e8de4c3257e4fcac5488aa016f`.
+
+The script preserves existing output: a repeat invocation stops after checksum
+verification when its report files already exist. Do not rerun it to replace
+these accepted results. The original 356/648 measured timings remain unchanged;
+357/649 enlarged-profile timings and new full-suite coverage are not claimed.
+Transaction cleanup, Unicode/grouping, admission ordering and the missing
+finding-notification handoff remain separate, unapplied work.

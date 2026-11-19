@@ -1,6 +1,6 @@
 # Test validation profiles after the integration-quality review
 
-The current accepted development checkpoint has **980 runnable cases**:
+The measured-profile checkpoint has **980 runnable cases**:
 the original 973 plus seven additive methods. All 980 passed in the isolated
 SQLite/PostgreSQL regression, including 332 PostgreSQL cases. Existing tests and
 application source were unchanged. See the [follow-up evidence](integration-quality-followup.md).
@@ -67,9 +67,9 @@ retain exact summaries and hashes. The private review is
 `/home/melikecatto/sentinel-acceptance/test-profile-validation-20261119.wqts4fv3`;
 its existing source, selectors and reports are preserved without rerunning.
 
-**Current approved parser correction:** one new pure-parser regression now
-passes locally. It makes the development candidate 981 cases, with 332 unchanged
-PostgreSQL cases; the new full regression is pending. Keep the measured selector
+**Current accepted parser correction:** one new pure-parser regression now
+passes locally and in the full 981-case regression, including the unchanged
+332 PostgreSQL cases, with zero errors/failures/skips and successful cleanup. Keep the measured selector
 files above unchanged as checkpoint evidence. Add the one selector in
 [approved-parser-addition.txt](test-validation-profiles/approved-parser-addition.txt)
 when testing the current code: 357 fast-feedback or 649 complete non-PG cases.

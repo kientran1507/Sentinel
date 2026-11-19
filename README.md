@@ -104,7 +104,7 @@ Tests use mocks and temporary SQLite databases. PostgreSQL integration cases req
 The [integration-quality audit](docs/development/integration-test-quality-audit.md)
 separates real component/database coverage from fixture and end-to-end limits.
 The [follow-up](docs/development/integration-quality-followup.md) records the
-980-case accepted checkpoint and bounded assertion checks.
+981-case accepted parser checkpoint and bounded assertion checks.
 [Validation profiles](docs/development/test-validation-profiles.md) propose
 smaller feedback selections without deleting tests or changing CI.
 

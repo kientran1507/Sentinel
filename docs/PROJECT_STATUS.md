@@ -120,8 +120,8 @@ SQLite and PostgreSQL; that fix remains unapproved. The
 successful cleanup. These are single-run import-inclusive timings.
 
 The owner-approved one-line per-record RecursionError parser fix and one new
-regression now pass locally. The candidate is 981 cases (332 PostgreSQL); full
-isolated regression remains pending. No original test, other production module,
+regression passed locally and in the full **981-case** isolated run, including
+**332 PostgreSQL cases**, with zero errors/failures/skips and successful cleanup. No original test, other production module,
 CI or deployed runtime was changed. No source correction for the remaining
 transaction, Unicode/grouping or admission-clock gaps is implied.
 

@@ -39,8 +39,8 @@ the running system, and they do not change the baseline classification counts.
 
 Owner follow-up now confirms the interruption issue on both actual backends
 and measures the 356/648 profiles at 10.38/16.57 seconds. The explicitly approved
-one-line host parser correction passes its new local test; its 981-case full
-regression is pending. These later results/authorization are recorded in the
+one-line host parser correction passes its new local test and the full
+981-case regression, including 332 PostgreSQL cases and successful cleanup. These later results/authorization are recorded in the
 [follow-up](integration-quality-followup.md), not folded into the frozen
 973-case classification or coverage percentage. Other source fixes remain
 outside the approved change.

@@ -1,0 +1,135 @@
+{
+  "allowed_unix_calls": 0,
+  "blocked_network_calls": [
+    "socket.bind"
+  ],
+  "blocked_network_details": [
+    {
+      "callers": [
+        {
+          "function": "_sr1_rtrequest",
+          "line": 723,
+          "module": "scapy.arch.linux.rtnetlink"
+        },
+        {
+          "function": "_get_if_list",
+          "line": 803,
+          "module": "scapy.arch.linux.rtnetlink"
+        },
+        {
+          "function": "load",
+          "line": 167,
+          "module": "scapy.arch.linux"
+        },
+        {
+          "function": "reload",
+          "line": 51,
+          "module": "scapy.interfaces"
+        },
+        {
+          "function": "_reload_provs",
+          "line": 251,
+          "module": "scapy.interfaces"
+        },
+        {
+          "function": "reload",
+          "line": 255,
+          "module": "scapy.interfaces"
+        },
+        {
+          "function": "_set_conf_sockets",
+          "line": 880,
+          "module": "scapy.config"
+        },
+        {
+          "function": "<module>",
+          "line": 172,
+          "module": "scapy.arch"
+        },
+        {
+          "function": "_call_with_frames_removed",
+          "line": 241,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "exec_module",
+          "line": 940,
+          "module": "importlib._bootstrap_external"
+        },
+        {
+          "function": "_load_unlocked",
+          "line": 690,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "_find_and_load_unlocked",
+          "line": 1147,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "_find_and_load",
+          "line": 1176,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "<module>",
+          "line": 16,
+          "module": "scapy.all"
+        },
+        {
+          "function": "_call_with_frames_removed",
+          "line": 241,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "exec_module",
+          "line": 940,
+          "module": "importlib._bootstrap_external"
+        },
+        {
+          "function": "_load_unlocked",
+          "line": 690,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "_find_and_load_unlocked",
+          "line": 1147,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "_find_and_load",
+          "line": 1176,
+          "module": "importlib._bootstrap"
+        },
+        {
+          "function": "<module>",
+          "line": 14,
+          "module": "services.discovery.arp_scanner"
+        }
+      ],
+      "event": "socket.bind",
+      "phase": "discovery",
+      "socket_family": 16,
+      "socket_type": 3
+    }
+  ],
+  "bytecode_writes_enabled": false,
+  "default_database_path_overridden": false,
+  "error_tests": [],
+  "errors": 0,
+  "expected_postgresql_test_executions": 332,
+  "expected_tests_run": 981,
+  "failure_tests": [],
+  "failures": 0,
+  "passed": 981,
+  "postgresql_fixture_isolated": true,
+  "postgresql_integration_configured": true,
+  "postgresql_test_executions": 332,
+  "postgresql_transport": "owned-lab-unix-socket",
+  "production_configuration_loaded": false,
+  "skip_reasons": [],
+  "skipped": 0,
+  "successful": true,
+  "tests_run": 981,
+  "working_directory": "disposable-temporary-directory"
+}
