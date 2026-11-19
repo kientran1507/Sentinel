@@ -6,6 +6,10 @@ Milestones 1 and 2 have completed implementation acceptance: durable inventory a
 
 Milestone 3 completed bounded detection-engine acceptance on 2026-11-17. It adds seven detection rules, durable findings with evidence, configurable thresholds, scoped canonical JSONL import, and audited finding resolution. Genuine SSH and local TCP labs and an owner-approved equivalent user-space gateway policy passed. This does not establish general LAN/IDS visibility or kernel firewall enforcement. [Acceptance results](docs/development/milestone-3-pi-acceptance-20261117.md), [detection engine](docs/architecture/detection-engine.md)
 
+Security findings are currently reviewed through commands. Automatic Discord and
+Telegram alerts still originate from device presence events; a saved detection
+finding does not automatically create a notification.
+
 ## Setup
 
 Milestone 4 development adds audited finding acknowledgement and explicit
@@ -95,7 +99,14 @@ See [commands](docs/commands.md) and [discovery](docs/monitoring/device-discover
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Tests use mocks and temporary SQLite databases. The PostgreSQL test requires a dedicated test DSN and is skipped when it is absent. Read [contributing](CONTRIBUTING.md) before changing behavior.
+Tests use mocks and temporary SQLite databases. PostgreSQL integration cases require a dedicated disposable test DSN and are skipped when it is absent. Read [contributing](CONTRIBUTING.md) before changing behavior.
+
+The [integration-quality audit](docs/development/integration-test-quality-audit.md)
+separates real component/database coverage from fixture and end-to-end limits.
+The [follow-up](docs/development/integration-quality-followup.md) records the
+980-case accepted checkpoint and bounded assertion checks.
+[Validation profiles](docs/development/test-validation-profiles.md) propose
+smaller feedback selections without deleting tests or changing CI.
 
 ## Documentation
 

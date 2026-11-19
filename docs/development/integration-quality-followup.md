@@ -74,7 +74,8 @@ Result SHA-256:
 ## Clarification of the subprocess recommendation
 
 The original audit recommended narrowing a broad exception assertion to
-`SourceUnavailable`. Source inspection and the new passing regression establish
+`SourceUnavailable`; its recommendation tables now link this correction rather
+than recommending that type for every failure. Source inspection and the new passing regression establish
 the current distinction: `read_command` raises `SourceUnavailable` for output
 limits, nonzero exit and stderr diagnostics, while its future timeout propagates
 `concurrent.futures.TimeoutError` (an alias of built-in `TimeoutError` on the
@@ -131,7 +132,15 @@ Result SHA-256:
 ## Additional unchanged-source observations
 
 The [bounded reliability observations](integration-reliability-observations.md)
-record a malformed-JSON batch-isolation defect, a reproduced SQLite
-control-flow transaction cleanup gap and a finite inherited-pipe timeout gap. They distinguish exact observations from
-PostgreSQL hypotheses and shutdown-path limits. No production fix has been
-applied; their proposals require owner decisions under the audit's restrictions.
+separate actual parser/SQLite/concurrency reproductions from source-based recovery
+and response-audience limits. They also record finite subprocess/replay-identity
+checks and positive PostgreSQL-history/actual historical SQLite-upgrade evidence.
+No production fix has been applied. The parser's exact narrow proposal awaits
+an owner decision; other contract changes need their own review. The accepted
+suite remains 980 cases, not an inflated count of these extra observations.
+
+[Validation profiles](test-validation-profiles.md) retain every test and recommend
+648 non-PostgreSQL cases as the default quick regression, with a 356-case early
+feedback option and complete cross-backend acceptance for storage changes. Their
+standalone execution/timing is still pending; historical method sums are not
+advertised as measured job durations. No CI or deployment configuration changed.

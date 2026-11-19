@@ -1,0 +1,19 @@
+{
+  "source_commit": "300727dcefaea09b05016c516a7d6d7330de5d05",
+  "application_source_unchanged_from": "77c9f91f37a5a460d867970e668d99f0f61cecb5",
+  "current_unique_runnable_cases": 980,
+  "new_additive_methods": 7,
+  "fast_feedback": {
+    "count": 356,
+    "separately_executed": false,
+    "replaces_comprehensive_validation": false
+  },
+  "sqlite_complete": {
+    "count": 648,
+    "separately_executed": false,
+    "postgresql_equivalence_claimed": false
+  },
+  "postgresql_cases_outside_both_profiles": 332,
+  "baseline_non_postgresql_method_sum_seconds": 10.752937840999998,
+  "baseline_method_sum_is_not_profile_wall_time": true
+}

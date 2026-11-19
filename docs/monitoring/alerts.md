@@ -2,6 +2,11 @@
 
 `PresenceTracker -> DeviceEvent -> EventBus -> AlertEngine -> AlertHistory + persistence + notifications`
 
+Security findings follow a separate canonical-event → detection → finding-storage
+path and are reviewed through commands. A stored finding does not automatically
+enter the presence-alert pipeline shown here. See the
+[detection runtime boundary](../architecture/detection-engine.md#runtime-boundary).
+
 The first successful monitor snapshot establishes a baseline. The default alert rules apply to subsequent transitions:
 
 | Event | Alert | Severity |

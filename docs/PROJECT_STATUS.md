@@ -88,7 +88,7 @@ remains unchanged.
 The [remote delivery slice](development/milestone-4-remote-delivery.md) adds
 explicit Discord/Telegram queue adapters with immutable recipient pins, metadata
 verification, bounded HTTPS and durable shared cooldown/block groups. Provider
-responses are simulated only. The latest isolated regression passed all **973
+responses are simulated only. That slice's isolated regression passed all **973
 tests**, including **332 PostgreSQL cases**, with no skips, errors or failures
 and successful cleanup.
 PostgreSQL 14 / SQLite 18 add empty tables without pinning old work. No live
@@ -110,6 +110,13 @@ isolation, IPv6 normalization, default thresholds and full replay. Its isolated
 regression passed **980 tests**, including **332 PostgreSQL cases**, with no
 errors/failures/skips and successful cleanup. It explicitly records the fixed-window
 boundary limitation and supplies no population accuracy or live-service guarantee.
+
+The continuing [reliability review](development/integration-reliability-observations.md)
+records bounded unchanged-source observations, explicit unresolved transaction/parser
+contracts and positive historical migration evidence. Proposed fixes remain subject
+to the audit's owner decisions. [Validation profiles](development/test-validation-profiles.md)
+retain all tests and separate quick feedback from cross-backend acceptance; their
+standalone measurements remain pending. No runtime or CI behavior was changed.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.
@@ -136,7 +143,7 @@ Full-suite validation on 2026-10-19 passed all 224 tests, including 33 PostgreSQ
 
 Milestone 2 final acceptance on 2026-11-04 passed all 373 tests, including 83 PostgreSQL integration tests, with no skips. Coverage includes source provenance, replay/conflicts, health/lifecycle failures, unchanged presence/alerts, scoped retention and rollback, JSON/redaction, host-owned logging, and failed log sinks. Compilation, documentation links, and whitespace checks passed. The disposable PostgreSQL database was removed; protected configuration/local data were unchanged. External services were mocked; no live monitoring, runtime cleanup, migration of runtime data, or deployment was performed.
 
-Milestone 3 continued validation on 2026-11-10 passed all 600 tests, including 172 PostgreSQL cases, with no skips. Coverage includes rule/finding validation, current trust, scope/source isolation, fixed-window counting, late evidence, timestamp bounds, independent finding writers, lifecycle races, replay/restart, rollback, backend upgrades, monitor-to-finding-to-existing-alert behavior, and authorized/scoped finding lists/details with bounded platform rendering. Latest watch cases cover periodic preview/apply, bounded buffering, partial writes, connection recovery, duplicate replay, owned-storage cleanup, and restored SIGTERM handlers. Host cases cover SSH accepted/failed/PAM parsing, hashed identifiers, read-only command bounds, unavailable sources, counter validation, protected exports, scoped retention, and host CLI-to-finding flow on both backends. Other cases cover all five activity rules, distinct-value SQL on both backends, account/service/policy separation, concurrent ingestion, datetime limits, scoped import preflight, bounded input, conflicts, partial failures, and CLI-to-finding flow. Existing cases cover startup/discovery findings, version-1 history preservation, MAC-less promotion, audit migration/rollback, concurrent operator resolution, authenticated attribution, required/bounded reasons, platform rendering, unsupported schema rejection, paging, retention, and scope-safe evidence inspection. The frozen foundation and command snapshots were independently validated from frozen Git source archives with 441/113 and 451/118 total/PostgreSQL test counts respectively. Disposable PostgreSQL and temporary SQLite data provided the validation boundary. Source compilation, documentation links, whitespace, and protected-file checks passed.
+Milestone 3 continued validation on 2026-11-10 passed all 600 tests, including 172 PostgreSQL cases, with no skips. Coverage includes rule/finding validation, current trust, scope/source isolation, fixed-window counting, late evidence, timestamp bounds, independent finding writers, lifecycle races, replay/restart, rollback, backend upgrades, independent monitor-to-finding and existing presence-alert behavior, and authorized/scoped finding lists/details with bounded platform rendering. Latest watch cases cover periodic preview/apply, bounded buffering, partial writes, connection recovery, duplicate replay, owned-storage cleanup, and restored SIGTERM handlers. Host cases cover SSH accepted/failed/PAM parsing, hashed identifiers, read-only command bounds, unavailable sources, counter validation, protected exports, scoped retention, and host CLI-to-finding flow on both backends. Other cases cover all five activity rules, distinct-value SQL on both backends, account/service/policy separation, concurrent ingestion, datetime limits, scoped import preflight, bounded input, conflicts, partial failures, and CLI-to-finding flow. Existing cases cover startup/discovery findings, version-1 history preservation, MAC-less promotion, audit migration/rollback, concurrent operator resolution, authenticated attribution, required/bounded reasons, platform rendering, unsupported schema rejection, paging, retention, and scope-safe evidence inspection. The frozen foundation and command snapshots were independently validated from frozen Git source archives with 441/113 and 451/118 total/PostgreSQL test counts respectively. Disposable PostgreSQL and temporary SQLite data provided the validation boundary. Source compilation, documentation links, whitespace, and protected-file checks passed.
 
 
 Source/package review on 2026-11-18 fixed service-package discovery, aligned the

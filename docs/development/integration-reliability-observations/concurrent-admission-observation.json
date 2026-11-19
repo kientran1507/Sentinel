@@ -1,0 +1,69 @@
+{
+  "actual_components": [
+    "QueuedNotificationManager",
+    "OutboxRepository",
+    "SQLiteStorage",
+    "sqlite3"
+  ],
+  "actual_database_operations": true,
+  "backend": "sqlite",
+  "check": "controlled-overlapping-admission-clock-order",
+  "clock_read_order": [
+    "earlier-clock-sampled",
+    "later-clock-sampled"
+  ],
+  "earlier_receipt": {
+    "mode": "queue-only",
+    "provider_calls": 0,
+    "receipts": [
+      {
+        "destination": "fixture-ops",
+        "job_id": null,
+        "provider": "telegram",
+        "reason": "admission-unavailable",
+        "status": "unavailable"
+      }
+    ]
+  },
+  "explicit_retry_receipt": {
+    "mode": "queue-only",
+    "provider_calls": 0,
+    "receipts": [
+      {
+        "destination": "fixture-ops",
+        "job_id": "outbox:v1:cb3028b51f535ed037aeb0ae61dcc2c143924514b37202b2f88898c28e683248",
+        "provider": "telegram",
+        "reason": null,
+        "status": "accepted"
+      }
+    ]
+  },
+  "independent_visible_jobs_after_explicit_retry": 2,
+  "independent_visible_jobs_before_retry": 1,
+  "later_receipt": {
+    "mode": "queue-only",
+    "provider_calls": 0,
+    "receipts": [
+      {
+        "destination": "fixture-ops",
+        "job_id": "outbox:v1:b6cfe0c9ee78aa50032704389918fc39990cc9909a709bccf14982b20aacae7d",
+        "provider": "telegram",
+        "reason": null,
+        "status": "accepted"
+      }
+    ]
+  },
+  "loader_limit": "Only optional aggregate storage re-export initializer bypassed",
+  "no_backwards_clock_reads": true,
+  "production_touched": false,
+  "provider_calls": 0,
+  "scope": "Fixed finite schedule; not sustained load, PostgreSQL execution or observed production loss",
+  "sockets_opened": 0,
+  "source_modified": false,
+  "source_sha256": {
+    "services/alerting/queued.py": "a0613a995c98ac88383c8c789478919a1f4042cdd780823270121d6c98bc6d7f",
+    "services/storage/outbox.py": "e7f9606093c73642fe8333db51ff00250a737cdaef822ca01a8e1874e770b2af",
+    "services/storage/sqlite.py": "d9fb8535d049478a57fc95664d0fbfaaaf2757bf1b40482c5bd8b1d642ff30e0"
+  },
+  "two_operations_overlap": true
+}

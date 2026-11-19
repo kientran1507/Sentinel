@@ -23,6 +23,12 @@ Canonical commit precedes finding persistence. Each rule and finding write has a
 
 The existing device event bus supplies legacy alerts and notifications. Detection findings are available through the repository, a scoped `/findings` list, and `/finding` detail inspection. Allowlisted operators can resolve findings with an audited reason. Milestone 4 development adds independent first-review acknowledgement and explicit scoped investigation cases; API integration remains later work. The current callbacks and history interfaces are described in the event contract. [Canonical events](security-events.md)
 
+Finding creation does not invoke `AlertEngine` or queue a notification. Tests
+that observe a finding and an existing presence alert exercise parallel paths;
+they do not establish a finding-to-message handoff. The
+[integration audit](../development/integration-test-quality-audit.md) records
+this boundary and its missing acceptance contract.
+
 ## Rule Contract and Configuration
 
 `DetectionRule` exposes a nonempty `rule_id`, positive integer `version`, and `evaluate(event, assets=..., events=...)`. Evaluation returns either a validated `DetectionFinding` or `None`. The engine checks the finding's rule identity and scope against the registry/event.

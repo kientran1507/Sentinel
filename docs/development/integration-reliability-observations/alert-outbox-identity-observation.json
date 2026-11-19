@@ -1,0 +1,21 @@
+{
+  "check": "actual-alert-and-outbox-model-replay-identity",
+  "source_event_payload_equal": true,
+  "alert_ids_equal": false,
+  "outbox_job_ids_equal": false,
+  "real_components": [
+    "AlertEngine",
+    "NotificationSnapshot",
+    "OutboxJob.job_id"
+  ],
+  "actual_database_operations": false,
+  "notifications_configured": false,
+  "production_touched": false,
+  "application_source_modified": false,
+  "network": false,
+  "source_sha256": {
+    "services/alerting/engine.py": "89bcfde0be0d8299f254ee3474d97111cb5a7425b83addde2cf4fe8c39ff2a9a",
+    "services/alerting/outbox.py": "eddc0083921cb0b6e7204c56ad2da33b52d8f9f574a0aebe5255dba0463a0ba7"
+  },
+  "limitation": "No admission/SQL/provider invocation. Cooldown may suppress repeat intake; eventual duplicate delivery was not tested."
+}

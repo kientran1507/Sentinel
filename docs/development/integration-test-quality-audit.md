@@ -107,6 +107,28 @@ The [PostgreSQL storage implementation](../../services/storage/postgres.py) tran
 
 The accepted measurement used a separate PostgreSQL container with network disabled, Unix-socket transport and a disposable database. All **332 PostgreSQL-labelled cases ran without skips** in each complete pass. Even unit-focused cases in that class still connected during setup; their limitation is that the *tested operation* did not use that connection. The Python audit hook's `allowed_unix_calls=0` is not evidence of a fake database: psycopg's C implementation can bypass Python socket audit events. The fixture configuration and actual SQL/session behavior supply the evidence.
 
+### A previously caught backend-specific defect
+
+This project already has direct evidence that the second backend adds value.
+The earlier Milestone 4 SQLite-only checkpoint passed, but the first disposable
+PostgreSQL run reported one error in
+[TestPostgreSQLStorage.test_incident_parallel_creators_and_duplicate_links_keep_one_complete_audit](../../tests/test_incidents.py#L159).
+PostgreSQL raised a duplicate on `(network_scope, case_key)` while the insert
+handled only `incident_id` conflicts. Commit `8f5eaf2` corrected the actual
+[incident insert](../../services/storage/incidents.py#L42) without removing
+either uniqueness constraint. The revised isolated run passed 819/819.
+
+The [cross-backend validation record](milestone-4-postgresql-validation.md)
+documents the fault and correction. Read-only verification of the preserved
+reports confirms 814/815 with exactly that PostgreSQL error before the fix,
+819/819 with zero skips/errors/failures afterward, and successful cleanup of
+both fixtures. Successful report SHA-256:
+`7368ff707742ffef5203988106041e363511e3e5d7f1e1e34fff78c27540e524`.
+This is reused historical evidence, not a new fault injection or current failure.
+It supports retaining real cross-backend race contracts rather than deleting
+them because their Python method bodies are inherited. It does not imply
+that every possible interleaving or future backend defect is covered.
+
 ### SQLite is not a PostgreSQL substitute
 
 | Boundary | SQLite | PostgreSQL | Consequence |
@@ -191,7 +213,7 @@ The [OutboxDispatcher module](../../services/alerting/dispatch.py#L1) explicitly
 | “After flush” is not verified from durable state | [TestHostMonitor.test_cli_apply_interrupt_closes_real_owned_storage_after_flush](../../tests/test_host_monitor.py#L84) asserts CLI exit 0, storage closed and reported pending_count=0. Collection and KeyboardInterrupt are simulated; it never reopens the DB or compares the five events/findings. | Reopen the disposable DB; compare expected event IDs/payloads and finding evidence, then verify replay. The current assertions cannot distinguish a real flush from a hypothetical no-op ingestion call that lets the monitor clear pending. This is a source-derived counterexample, **not an executed mutation result**. |
 | Idempotent initialization checks only final state | [TestSQLiteStorage.test_initialization_is_idempotent_and_close_is_safe](../../tests/test_storage.py#L75) ends with `is_initialized == False`; no seeded data/schema comparison across the second initialize. | Seed a record, compare schema/data after repeated initialize and reopen. Other migration tests supply stronger coverage, so this is an individual oracle weakness, not proof the entire suite misses migrations. |
 | Unbounded worker wait / small oracle | [TestRuntimePersistence.test_shared_storage_supports_monitor_thread_writes](../../tests/test_runtime_persistence.py#L130) starts one thread, calls unbounded `join()`, then checks a non-None row. | Bounded wait, explicit worker-exception propagation, full payload/readback after reopen. It tests thread compatibility, not competing concurrent writers; its name does not claim the latter. |
-| Broad exception assertion | [TestHostAdapters.test_command_runner_bounds_time_output_and_discards_diagnostics](../../tests/test_host_telemetry.py#L133) accepts `Exception` for four subprocess failures. | Require `SourceUnavailable` and each safe reason; verify child cleanup. A wrong failure type can satisfy the present oracle. It is still a genuine subprocess integration test. |
+| Broad exception assertion | [TestHostAdapters.test_command_runner_bounds_time_output_and_discards_diagnostics](../../tests/test_host_telemetry.py#L133) accepts `Exception` for four subprocess failures. | Require `SourceUnavailable` and its safe reason for output/diagnostic/exit failures, and `concurrent.futures.TimeoutError` for the future timeout; verify child cleanup. See the [accepted correction](integration-quality-followup.md). A wrong failure type can satisfy the present oracle. It is still a genuine subprocess integration test. |
 | Entire target operation mocked | [DeliveryCommandsContract.test_delivery_commands_do_not_expose_driver_diagnostics_or_partial_rows](../../tests/test_delivery_commands.py#L91), [FindingsCommandContract.test_resolution_command_storage_failure_is_safe](../../tests/test_findings_commands.py#L154) | Retain safe-response checks as unit-level fault mapping. Pair with a small real repository error/recovery composition rather than running the same mock outcome under two initialized backends. |
 | Finding plus alert interpreted as causal pipeline | [test_detection_monitor_records_finding_and_sends_one_existing_alert](../../tests/test_detection.py#L693) checks both but has no finding-to-notification handoff. | Describe its actual parallel paths; add an explicitly approved causal correlation test only when that feature exists. Current passing results coexist with the missing architectural handoff. |
 | Misleading concurrency-limit oracle, adjacent unit test | [TestICMPScanner.test_concurrent_scan_limits](../../tests/test_icmp_scanner.py#L54) sleeps in fake pings but checks only 50 returned devices. **Not one of the 704 integration executions.** | Count in-flight calls with a lock/barrier and assert peak ≤10 plus actual overlap. Serial and excessive-parallel implementations are both compatible with its current count assertion. No mutation was executed to claim a measured survival result. |

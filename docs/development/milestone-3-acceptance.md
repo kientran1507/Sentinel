@@ -21,11 +21,15 @@ Milestone 3 adds a reviewable record of suspicious conditions detected from Sent
 | Lifecycle consistency | Explicit resolution, first committed timestamp wins, evidence preserved | Concurrent resolution, rollback, replay, and restart cases |
 | Audited operator resolution | Existing allowlists/rate limits, required bounded reason, scoped atomic state/audit write, inspectable operator attribution | Shared repository and command contracts, independent concurrent writers, old-resolution upgrades, authorization, and failure rollback |
 | Finding delivery policy | Command-based finding review with existing legacy alert delivery | Startup findings with zero legacy discovery notifications, followed by one existing notification for a later device |
-| Failure isolation | Rule and finding failures are isolated after canonical persistence | Failed rules/writes, retry, and monitor-to-finding-to-existing-alert integration |
+| Failure isolation | Rule and finding failures are isolated after canonical persistence | Failed rules/writes and retry; monitor paths independently retain findings and existing presence alerts |
 | Scoped operator review | Allowlisted `/findings` and `/finding`, bounded cursor paging and display fields | Shared `FindingsCommandContract` in `tests/test_findings_commands.py` |
 | Safe upgrades | Detection schema upgrades are transactional; newer unsupported schemas fail initialization | Upgrade/rollback cases and future-schema rejection on both backends |
 
 Shared contracts run against temporary SQLite databases and independently isolated PostgreSQL schemas in a disposable database. Live network sources and notification adapters are mocked. The project status records the latest full-suite result. [Validation results](../PROJECT_STATUS.md#verification-boundaries)
+
+Finding persistence and legacy presence notification are separate outputs of the
+monitor paths. This acceptance does not establish automatic finding-to-alert
+forwarding or a complete running-source-to-delivered-security-message pipeline.
 
 ## Completion Gates
 

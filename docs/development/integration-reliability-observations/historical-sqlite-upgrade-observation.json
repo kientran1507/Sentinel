@@ -1,0 +1,69 @@
+{
+  "check": "actual-historical-sqlite-adapter-to-current-upgrade",
+  "production_touched": false,
+  "existing_tests_modified": false,
+  "source_modified": false,
+  "historical_adapters_loaded_unchanged": true,
+  "loader_limit": "Only aggregate optional package re-exports bypassed via isolated package names; real historical/current sqlite/base/config/migrations modules used",
+  "seed_data": "one synthetic device, asset and scoped address; an assignment where the old version already supports it",
+  "results": [
+    {
+      "historical_commit": "6d479134f8474b47451fc7361f750d2c21a407ec",
+      "historical_schema_version": 5,
+      "upgraded_schema_version": 18,
+      "legacy_rows_preserved": true,
+      "current_assignment_count": 1,
+      "reopen_full_table_equality": true,
+      "sqlite_integrity": "ok",
+      "foreign_key_violations": 0,
+      "historical_module_hashes": {
+        "base.py": "7afb1a1b6e98c39dd6020fdb9c0ab0ade9a22566ff0d8dbbd083b4156fdf56a7",
+        "config.py": "31c50652e82fc5eef2742412cf80f01cc8e72d7e5b7e80fb638a3f443a624433",
+        "migrations.py": "7915013b525a3ed79315d7c99c7eeccb59405f64d1d5a251d13567ccc6315919",
+        "sqlite.py": "c96ff8702d898ab41b67bf415579f60e48e0be40b50f534c76c6f1f9c07e20b8"
+      },
+      "snapshot_sha256": "88d82f04df3e98637d085cbaf0a839707973b167bd039526edfb105a526fa8f3"
+    },
+    {
+      "historical_commit": "43a658e2f535d05e7cf2ce5babe3a506516100da",
+      "historical_schema_version": 8,
+      "upgraded_schema_version": 18,
+      "legacy_rows_preserved": true,
+      "current_assignment_count": 1,
+      "reopen_full_table_equality": true,
+      "sqlite_integrity": "ok",
+      "foreign_key_violations": 0,
+      "historical_module_hashes": {
+        "base.py": "182bac3a9366e70ac0254d0808911def93b2003ffe929152b8ef434efba5603f",
+        "config.py": "31c50652e82fc5eef2742412cf80f01cc8e72d7e5b7e80fb638a3f443a624433",
+        "migrations.py": "165a8fb24613bb3fd4344105b3baa40d9126febfc6b5175d769956d656b3e29f",
+        "sqlite.py": "aaf4f67c058654ab1522baff9bd7f0aeaa7651b752d4bd2de82c6ffd73065d84"
+      },
+      "snapshot_sha256": "64a82ca8ff65a3d0b6ac2dc0c4b23dccc8ab9d0ef77d4992870fb9c0bc8cd163"
+    },
+    {
+      "historical_commit": "f4c9bd65972c986c2674a8f3acc41d47db97f024",
+      "historical_schema_version": 10,
+      "upgraded_schema_version": 18,
+      "legacy_rows_preserved": true,
+      "current_assignment_count": 1,
+      "reopen_full_table_equality": true,
+      "sqlite_integrity": "ok",
+      "foreign_key_violations": 0,
+      "historical_module_hashes": {
+        "base.py": "7e83e94267bfb4753d24152d99ea520eb57e325fd446f45c93192c15c966e9d0",
+        "config.py": "31c50652e82fc5eef2742412cf80f01cc8e72d7e5b7e80fb638a3f443a624433",
+        "migrations.py": "7286aa0452e8ab2b7319f414c2afc353315cbc72970ab858bddc67de60a48717",
+        "sqlite.py": "9a9cf5ca9f3458ba0ee19b3b9b9c9d2858d7dd16d36c31c120cbfbb10a50920e"
+      },
+      "snapshot_sha256": "64a82ca8ff65a3d0b6ac2dc0c4b23dccc8ab9d0ef77d4992870fb9c0bc8cd163"
+    }
+  ],
+  "current_module_hashes": {
+    "base.py": "7e83e94267bfb4753d24152d99ea520eb57e325fd446f45c93192c15c966e9d0",
+    "config.py": "31c50652e82fc5eef2742412cf80f01cc8e72d7e5b7e80fb638a3f443a624433",
+    "migrations.py": "17b42028244f2d01912de80323f48691a1be6d6397384b9bcaf085bfbfbad5a0",
+    "sqlite.py": "d9fb8535d049478a57fc95664d0fbfaaaf2757bf1b40482c5bd8b1d642ff30e0"
+  },
+  "limit": "Three tiny synthetic historical databases only; not production dumps, corrupt-file recovery, fsync/power-loss validation, PostgreSQL equivalence or full historical-application acceptance."
+}

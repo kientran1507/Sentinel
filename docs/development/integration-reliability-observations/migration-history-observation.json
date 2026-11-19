@@ -1,0 +1,111 @@
+{
+  "check": "static-postgresql-migration-history-prefix-comparison",
+  "current_source_sha256": "17b42028244f2d01912de80323f48691a1be6d6397384b9bcaf085bfbfbad5a0",
+  "current_versions": 14,
+  "history_commits_checked": 14,
+  "application_modules_executed": false,
+  "sql_executed": false,
+  "tests_modified": false,
+  "production_touched": false,
+  "results": [
+    {
+      "commit": "77c9f91f37a5a460d867970e668d99f0f61cecb5",
+      "version_count": 14,
+      "last_version": 14,
+      "existing_versions_changed": [],
+      "source_sha256": "17b42028244f2d01912de80323f48691a1be6d6397384b9bcaf085bfbfbad5a0"
+    },
+    {
+      "commit": "f39094fa2ce6c7df86791ede2786ec110feb5b2a",
+      "version_count": 13,
+      "last_version": 13,
+      "existing_versions_changed": [],
+      "source_sha256": "e2d268b30161eb7560b2e1a143e25e87c5be897453240f6a110b22570fa9bb69"
+    },
+    {
+      "commit": "e06ca508aeeca4b7e49c1bad9949106e1f8fd53f",
+      "version_count": 12,
+      "last_version": 12,
+      "existing_versions_changed": [],
+      "source_sha256": "8c1a178b6a23371dddea5b21bc73028770fa5f217e27d66972a58d972def666a"
+    },
+    {
+      "commit": "ad93fc77ffc055c2b0bb8fe57a8c70640b33a9d0",
+      "version_count": 11,
+      "last_version": 11,
+      "existing_versions_changed": [],
+      "source_sha256": "37947cca84ca6e605da933f1c98f3aa212d37bae6fdb32f77ffb71f444440660"
+    },
+    {
+      "commit": "594a67ca551a7786a6834951ce6ea4273d015c2a",
+      "version_count": 10,
+      "last_version": 10,
+      "existing_versions_changed": [],
+      "source_sha256": "fccd3d0845521b8cd2923b5b8a9b747110cccf6b4c8f95ac4d58bb7296a1dab6"
+    },
+    {
+      "commit": "e40cf87dea338f99b3ad327a2cf79016ff689c6b",
+      "version_count": 9,
+      "last_version": 9,
+      "existing_versions_changed": [],
+      "source_sha256": "cb7b38786c3fd3bea088315f8417d0cbaea62732f2b306979b1e6a8fbb9e0aae"
+    },
+    {
+      "commit": "f2c8325ff17fd39e121a83f85840fd5ac35432fa",
+      "version_count": 8,
+      "last_version": 8,
+      "existing_versions_changed": [],
+      "source_sha256": "a484269dca7e4acde4e26ce8cb9e0f3595fd1043c7e2d753c9294af1e398b758"
+    },
+    {
+      "commit": "65b04e507d90fca4db46567d1419f492033e57b3",
+      "version_count": 7,
+      "last_version": 7,
+      "existing_versions_changed": [],
+      "source_sha256": "29013b688da9f4acf1fe1aa46cf31418e6b6c4c6c1f21b3fec097ccd778bb58e"
+    },
+    {
+      "commit": "f4c9bd65972c986c2674a8f3acc41d47db97f024",
+      "version_count": 6,
+      "last_version": 6,
+      "existing_versions_changed": [],
+      "source_sha256": "7286aa0452e8ab2b7319f414c2afc353315cbc72970ab858bddc67de60a48717"
+    },
+    {
+      "commit": "d2c3fe9493363e9d691becf32cc8023d4f931653",
+      "version_count": 5,
+      "last_version": 5,
+      "existing_versions_changed": [],
+      "source_sha256": "777d5a111887b573460141c8b8d17043f5aed776bf36b789f7284daf491f8256"
+    },
+    {
+      "commit": "43a658e2f535d05e7cf2ce5babe3a506516100da",
+      "version_count": 4,
+      "last_version": 4,
+      "existing_versions_changed": [],
+      "source_sha256": "165a8fb24613bb3fd4344105b3baa40d9126febfc6b5175d769956d656b3e29f"
+    },
+    {
+      "commit": "822240f28a4c68a524233513d2f9ae49050b19f5",
+      "version_count": 3,
+      "last_version": 3,
+      "existing_versions_changed": [],
+      "source_sha256": "53c30cfdeaa229d807267b3e452114ac1c0c23794fcf59171282de2f540f88d1"
+    },
+    {
+      "commit": "e966e743fab7b02a0030d6a25f476465543b6513",
+      "version_count": 2,
+      "last_version": 2,
+      "existing_versions_changed": [],
+      "source_sha256": "e5dd94909b7f51f1a5d833688263bb99c4d337d58a91bc942857231e06165b88"
+    },
+    {
+      "commit": "6d479134f8474b47451fc7361f750d2c21a407ec",
+      "version_count": 1,
+      "last_version": 1,
+      "existing_versions_changed": [],
+      "source_sha256": "7915013b525a3ed79315d7c99c7eeccb59405f64d1d5a251d13567ccc6315919"
+    }
+  ],
+  "limitation": "Compares versioned SQL text, not historical database dumps, migrations executed on disk, or SQLite initializer history."
+}
