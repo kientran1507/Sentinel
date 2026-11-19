@@ -224,6 +224,7 @@ class TestSQLiteAdmission(AdmissionContract, unittest.TestCase):
         repository = self.admission_repository()
         job = self.admit_alert(repository).job
         with self.storage.transaction() as connection:
+            connection.execute("DROP TABLE notification_remote_bindings")
             connection.execute("DROP TABLE notification_dispatch_cadence")
             connection.execute("DROP TABLE notification_admissions")
             connection.execute("DROP TABLE notification_admission_policies")

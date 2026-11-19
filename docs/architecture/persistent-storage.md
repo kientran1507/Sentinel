@@ -20,7 +20,7 @@ Each storage instance owns one connection and a lock that serializes transaction
 
 PostgreSQL inventory transactions additionally lock the asset and address tables before identity lookup to serialize independent writers. Ordinary reads remain available. An existing nonzero lock timeout is honored; otherwise a transaction-local five-second timeout bounds contention waits. A timeout rolls back the operation without automatic retry. This favors correctness over write throughput for the current low-volume monitor; see [concurrency details](asset-identity.md#concurrent-postgresql-writers).
 
-SQLite development code initializes tables and additive column checks in a transaction and records schema version 17. Inventory writes use `BEGIN IMMEDIATE` to lock before identity lookup across connections. PostgreSQL development code applies migration 13 through the existing versioned migration path. These Milestone 4 changes have not been applied to production; backend version numbers track separate histories. [Migrations](../../services/storage/migrations.py)
+SQLite development code initializes tables and additive column checks in a transaction and records schema version 18. Inventory writes use `BEGIN IMMEDIATE` to lock before identity lookup across connections. PostgreSQL development code applies migration 14 through the existing versioned migration path. These Milestone 4 changes have not been applied to production; backend version numbers track separate histories. [Migrations](../../services/storage/migrations.py)
 
 The interval upgrade seeds one assignment row from each existing address summary without changing asset IDs or deleting evidence. Initialization applies upgrades atomically; failures preserve the previous schema/version. Take a verified backup before deployment and stop old writers while upgrading; mixed-version writers are not supported. This development task validated upgrades only in disposable databases and did not migrate local/runtime data. Historical intervals already collapsed by older code cannot be reconstructed. Legacy replay keys remain stored; the first version-2 replay may add one evidence row.
 
@@ -110,6 +110,14 @@ still precedes notification intake as an independent best-effort operation.
 Destination admissions commit separately; typed receipts distinguish suppression
 from unavailable/possibly committed outcomes. No immediate-send fallback occurs.
 
+PostgreSQL migration 14 / SQLite schema 18 add immutable remote binding pins
+and shared transport-limit groups. Pins reference existing admission profiles;
+shared groups span controlled labels/scopes in the same database. Binding
+configuration, claims and completion feedback use consistent lock order;
+attempt/outcome/audit and cooldown updates commit atomically. Tables start empty.
+No credentials, raw provider IDs or URLs are stored.
+[Remote delivery contract](../development/milestone-4-remote-delivery.md)
+
 The opt-in discovery sink additionally writes canonical sightings and actual hostname-resolution evidence after attempting inventory persistence. It uses deterministic observation IDs, not a new-asset classification, and never invokes the alert bus. Source batches and each resulting canonical record have independent best-effort writes. See [discovery evidence](security-events.md#discovery-evidence).
 
 Write failures after startup are logged and isolated from monitoring and notifications. Writes are synchronous and may delay a poll. The development send-attempt ledger records provider-call outcomes independently; the separate explicit outbox provides durable dispatch state but is not connected to runtime sending. No automatic runtime retry or human delivery receipt is enabled.
@@ -144,6 +152,11 @@ passed all 927 tests, including 315 PostgreSQL cases, with no skips and successf
 cleanup. It covers exclusive queue/default runtime construction, original
 event/alert history, partial admissions and unknown commit outcomes. No new
 schema migration or production activation is included.
+The subsequent [remote delivery run](../development/milestone-4-remote-delivery.md)
+passed all 973 tests, including 332 PostgreSQL cases, with no skips and successful
+cleanup. It covers PostgreSQL 14 / SQLite 18 upgrades/rollback, shared group
+concurrency, immutable pins, response-driven waits and unknown outcomes using
+synthetic HTTP transports only.
 
 The [acceptance matrix](../development/milestone-1-acceptance.md) records test coverage and results. PostgreSQL tests verify migration/rollback, reconciliation, history, command fallback, and recovery after terminating only test-owned sessions. PostgreSQL extracts alert snapshot IPs with a JSONB expression; SQLite uses `json_extract`.
 

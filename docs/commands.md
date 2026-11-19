@@ -172,7 +172,10 @@ admission reasons. Message snapshots, device details and admission hashes are
 omitted. Rejected admissions have no queued job. Missing audit metadata is
 labelled unavailable. Job detail also shows an explicitly configured dispatch
 interval and destination next-eligible reservation time, or says pacing is not
-configured; an in-flight job can still block that slot. `sent` is provider-call
+configured; an in-flight job can still block that slot. It also shows explicit
+remote pin state, shared next-eligible time and any persistent review block,
+without exposing identity/group digests. Inspection cannot unlock or send work.
+`sent` is provider-call
 completion, not human receipt;
 `uncertain` means external acceptance is unknown. Inspection does not expire
 claims, retry messages or otherwise change state.

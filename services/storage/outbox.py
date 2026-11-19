@@ -8,8 +8,10 @@ from services.alerting.delivery import DeliveryAttempt, alert_identity, attempt_
 from services.alerting.admission import ADMISSION_REASONS, AdmissionDecision, AdmissionPolicy, AdmissionResult, digest, fixed_window, group_key, presence_cooldown_applies
 from services.alerting.outbox import DispatchCadence, NotificationSnapshot, OutboxCursor, OutboxJob, OutboxStatus, RetryPolicy, destination_label, job_identity
 from services.detection.models import aware_utc, required_text
+from services.alerting.transport import RemoteBinding, TransportFeedback
 from .base import StorageError
 from .deliveries import DeliveryRepository
+from . import transport
 
 
 class OutboxConflictError(StorageError):
@@ -397,9 +399,31 @@ class OutboxRepository:
                                      (network_scope, destination)).fetchone()
             return self._cadence_metadata(row)
 
-    def claim(self, job_id, *, network_scope, now, lease_seconds=60):
+    def configure_remote_binding(self, *, network_scope, destination, binding, now):
+        required_text(network_scope, 'network_scope')
+        destination_label(destination)
+        if not isinstance(binding, RemoteBinding):raise ValueError('invalid remote binding')
+        now = aware_utc(now, 'binding time')
+        with self.storage.transaction() as connection:
+            connection.execute('UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?', (network_scope, destination))
+            return transport.configure(connection, network_scope, destination, binding, now)
+
+    def get_remote_binding(self, *, network_scope, destination):
+        required_text(network_scope, 'network_scope')
+        destination_label(destination)
+        with self.storage.transaction() as connection:
+            return transport.get_binding(connection, network_scope, destination)
+
+    def inspect_transport(self, *, network_scope, destination):
+        required_text(network_scope, 'network_scope')
+        destination_label(destination)
+        with self.storage.transaction() as connection:
+            return transport.inspect(connection, network_scope, destination)
+
+    def claim(self, job_id, *, network_scope, now, lease_seconds=60, binding=None):
         _scope(job_id, network_scope)
         now = aware_utc(now, "now")
+        if binding is not None and not isinstance(binding, RemoteBinding):raise ValueError('invalid remote binding')
         if type(lease_seconds) is not int or not 1 <= lease_seconds <= 3600:
             raise ValueError("invalid dispatch lease")
         expires = now + timedelta(seconds=lease_seconds)
@@ -413,6 +437,12 @@ class OutboxRepository:
                                (network_scope, header["destination"]))
             cadence = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
                                          (network_scope, header["destination"])).fetchone()
+            pinned = transport.get_binding(connection, network_scope, header['destination'])
+            if pinned != binding:
+                raise transport.RemoteBindingConflict('remote binding is missing or differs from configured destination')
+            if pinned is not None and cadence is None:
+                raise transport.RemoteBindingConflict('bound destination requires dispatch pacing')
+            guards = transport.lock_limits(connection, pinned) if pinned is not None else None
             saved = self._locked(connection, job_id, network_scope)
             if saved is None or saved.status not in {OutboxStatus.QUEUED, OutboxStatus.RETRY_WAIT} or saved.next_attempt_at > now:
                 return None
@@ -426,6 +456,7 @@ class OutboxRepository:
                     "AND status='in_flight' LIMIT 1", (network_scope, saved.destination)).fetchone()
                 if active is not None:
                     return None
+                if pinned is not None and not transport.claim_ready(connection, pinned, guards, now):return None
                 next_at = now + timedelta(seconds=state["minimum_interval_seconds"])
             value = replace(saved, status=OutboxStatus.IN_FLIGHT, updated_at=now, next_attempt_at=None,
                             active_attempt_id="delivery:v1:" + uuid4().hex, lease_expires_at=expires,
@@ -437,15 +468,23 @@ class OutboxRepository:
             if cadence is not None:
                 connection.execute("UPDATE notification_dispatch_cadence SET last_started_at=?, next_attempt_at=? "
                                    "WHERE network_scope=? AND destination=?", (_time(now), _time(next_at), network_scope, saved.destination))
+                if pinned is not None:transport.reserve(connection, pinned, now, state['minimum_interval_seconds'])
             return self._write(connection, value)
 
-    def complete(self, job_id, attempt_id, *, network_scope, outcome, now):
+    def complete(self, job_id, attempt_id, *, network_scope, outcome, now, feedback=None):
         _scope(job_id, network_scope)
         attempt_identity(attempt_id)
         now = aware_utc(now, "now")
+        if feedback is not None and not isinstance(feedback, TransportFeedback):raise ValueError('invalid transport feedback')
         if outcome not in {"sent", "retry", "rejected", "uncertain"}:
             raise ValueError("invalid dispatch outcome")
         with self.storage.transaction() as connection:
+            header = connection.execute('SELECT destination FROM notification_outbox WHERE job_id=? AND network_scope=?', (job_id, network_scope)).fetchone()
+            if header is None:return None
+            connection.execute('UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?', (network_scope, header['destination']))
+            pinned = transport.get_binding(connection, network_scope, header['destination'])
+            if feedback is not None and pinned is None:raise ValueError('transport feedback requires a pinned destination')
+            guards = transport.lock_limits(connection, pinned) if pinned is not None else None
             saved = self._locked(connection, job_id, network_scope)
             if saved is None:
                 return None
@@ -464,7 +503,7 @@ class OutboxRepository:
             due = None
             if outcome == "retry" and saved.attempt_count < saved.policy.max_attempts:
                 status = OutboxStatus.RETRY_WAIT
-                due = now + timedelta(seconds=saved.policy.delays_seconds[saved.attempt_count - 1])
+                due = now + timedelta(seconds=max(saved.policy.delays_seconds[saved.attempt_count - 1], feedback.wait_seconds if feedback else 0))
             else:
                 status = {"sent": OutboxStatus.SENT, "uncertain": OutboxStatus.UNCERTAIN}.get(outcome, OutboxStatus.FAILED)
             value = replace(saved, status=status, updated_at=now, next_attempt_at=due, lease_expires_at=None,
@@ -473,6 +512,7 @@ class OutboxRepository:
                 raise StorageError("dispatch audit is unavailable")
             connection.execute("UPDATE notification_outbox_attempts SET outcome=? WHERE job_id=? AND attempt_id=?",
                                (outcome, job_id, attempt_id))
+            if pinned is not None:transport.feedback(connection, pinned, guards, feedback, now)
             return self._write(connection, value)
 
     def expire_claims(self, *, network_scope, now, limit=5):

@@ -60,6 +60,12 @@ a ten-second interval and one in-flight claim per configured logical destination
 including across independent workers and restarts. This is not a shared-account
 provider API quota. No cadence profile, sender or scheduler is activated.
 
+[Explicit remote adapters](../development/milestone-4-remote-delivery.md) add
+immutable recipient checks, conservative retry/uncertain outcomes and persistent
+shared provider waits/blocks. Their transports are tested only with synthetic
+responses. They are not added to environment-based immediate sending or startup;
+no live credentials or external API verification is used in these tests.
+
 ```text
 sentinel notification test --provider discord
 sentinel notification test --provider telegram

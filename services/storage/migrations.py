@@ -197,6 +197,22 @@ DISPATCH_CADENCE_STATEMENTS = (
 )
 
 
+REMOTE_DELIVERY_STATEMENTS = (
+    """CREATE TABLE IF NOT EXISTS notification_remote_bindings (
+        network_scope TEXT NOT NULL, destination TEXT NOT NULL, provider TEXT NOT NULL,
+        identity_digest TEXT NOT NULL, resource_group TEXT NOT NULL, account_group TEXT NOT NULL,
+        provider_group TEXT NOT NULL, created_at TEXT NOT NULL,
+        PRIMARY KEY (network_scope, destination),
+        FOREIGN KEY (network_scope, destination) REFERENCES notification_admission_policies(network_scope, destination)
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_remote_provider_group ON notification_remote_bindings (provider_group, network_scope, destination)",
+    """CREATE TABLE IF NOT EXISTS notification_transport_limits (
+        group_key TEXT PRIMARY KEY, next_allowed_at TEXT NOT NULL,
+        blocked INTEGER NOT NULL CHECK (blocked IN (0, 1)), updated_at TEXT NOT NULL
+    )""",
+)
+
+
 MIGRATIONS = (
     Migration(
         1,
@@ -270,6 +286,7 @@ MIGRATIONS = (
     Migration(11, "notification inspection pagination indexes", OUTBOX_INSPECTION_STATEMENTS),
     Migration(12, "device presence cooldown lookup index", PRESENCE_COOLDOWN_STATEMENTS),
     Migration(13, "durable notification dispatch cadence", DISPATCH_CADENCE_STATEMENTS),
+    Migration(14, "remote identity pins and shared transport limits", REMOTE_DELIVERY_STATEMENTS),
 )
 
 

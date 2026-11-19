@@ -88,7 +88,15 @@ programmatic factory option and typed admission receipts. It selects a single
 notification route and never falls back to immediate sending after suppression
 or storage errors. Its isolated regression passed all 927 tests, including 315
 PostgreSQL cases, with no skips and successful cleanup. Normal CLI startup,
-remote recipient binding and production dispatch activation remain unchanged.
+remote recipient binding and production dispatch activation remain unchanged
+for that checkpoint.
+
+The [remote delivery slice](milestone-4-remote-delivery.md) adds explicit immutable
+recipient pins, verification-aware adapters and shared response-driven waits/blocks.
+Its isolated regression passed all 973 tests, including 332 PostgreSQL cases,
+with no skips and successful cleanup. PostgreSQL 14 / SQLite 18 add empty pin
+and guard tables. All API replies are synthetic. Live binding acceptance, block
+release, worker integration and production cutover remain separate work.
 
 Before production reliance, separately validate backup/restore, upgrades with
 stopped writers, platform delivery, real network-partition timeouts, retention

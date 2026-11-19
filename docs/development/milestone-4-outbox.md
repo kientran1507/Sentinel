@@ -163,6 +163,11 @@ programmatic runtime construction for exclusive admission instead of immediate
 sending, with typed receipts and no sending fallback. Default CLI startup still
 selects the immediate route; no scheduler or real binding is activated.
 
+The [remote delivery slice](milestone-4-remote-delivery.md) adds explicit pinned
+HTTPS adapters and durable shared transport waits/blocks. New provider bindings
+require matching stored pins and pacing; legacy fixture dispatch remains unbound.
+Remote adapters are not registered in normal startup or a worker.
+
 Subsequent development implements the [admission-control contract](milestone-4-notification-policy.md)
 for all public enqueue paths. The earlier 530-test result above remains the
 historical outbox checkpoint; the current admission slice has its own frozen

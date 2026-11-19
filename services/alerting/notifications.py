@@ -43,6 +43,37 @@ def _device_fields(alert: Alert) -> dict:
     }
 
 
+def discord_payload(alert: Alert) -> dict:
+    fields = _device_fields(alert)
+    payload = {
+        "username": "Sentinel",
+        "embeds": [{
+            "title": f"{alert.title} [{alert.severity.value}]",
+            "description": alert.message,
+            "color": 16753920 if alert.severity.value == "WARNING" else 3447003,
+            "fields": [
+                {"name": "Alert type", "value": alert.alert_type.value, "inline": True},
+                {"name": "Hostname", "value": fields["hostname"], "inline": True},
+                {"name": "IP", "value": fields["ip"], "inline": True},
+                {"name": "MAC", "value": fields["mac"], "inline": True},
+                {"name": "Event time", "value": fields["timestamp"], "inline": False},
+            ],
+        }],
+    }
+    return payload
+
+
+def telegram_text(alert: Alert) -> str:
+    fields = _device_fields(alert)
+    text = (
+        f"SENTINEL ALERT\n\n{alert.title}\n\n"
+        f"Hostname: {fields['hostname']}\nIP: {fields['ip']}\nMAC: {fields['mac']}\n\n"
+        f"{alert.message}\n\nTime: {fields['timestamp']}\n"
+        f"Severity: {alert.severity.value}\nType: {alert.alert_type.value}"
+    )
+    return text
+
+
 class DiscordNotificationProvider(NotificationProvider):
     name = "discord"
 
@@ -53,22 +84,7 @@ class DiscordNotificationProvider(NotificationProvider):
     def send(self, alert: Alert) -> None:
         if not self.webhook_url:
             raise NotificationError("DISCORD_WEBHOOK_URL is not configured")
-        fields = _device_fields(alert)
-        payload = {
-            "username": "Sentinel",
-            "embeds": [{
-                "title": f"{alert.title} [{alert.severity.value}]",
-                "description": alert.message,
-                "color": 16753920 if alert.severity.value == "WARNING" else 3447003,
-                "fields": [
-                    {"name": "Alert type", "value": alert.alert_type.value, "inline": True},
-                    {"name": "Hostname", "value": fields["hostname"], "inline": True},
-                    {"name": "IP", "value": fields["ip"], "inline": True},
-                    {"name": "MAC", "value": fields["mac"], "inline": True},
-                    {"name": "Event time", "value": fields["timestamp"], "inline": False},
-                ],
-            }],
-        }
+        payload = discord_payload(alert)
         self._post(self.webhook_url, payload)
 
     def send_test(self) -> None:
@@ -119,13 +135,7 @@ class TelegramNotificationProvider(NotificationProvider):
     def send(self, alert: Alert) -> None:
         if not self.bot_token or not self.chat_id:
             raise NotificationError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are required")
-        fields = _device_fields(alert)
-        text = (
-            f"SENTINEL ALERT\n\n{alert.title}\n\n"
-            f"Hostname: {fields['hostname']}\nIP: {fields['ip']}\nMAC: {fields['mac']}\n\n"
-            f"{alert.message}\n\nTime: {fields['timestamp']}\n"
-            f"Severity: {alert.severity.value}\nType: {alert.alert_type.value}"
-        )
+        text = telegram_text(alert)
         url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
         request = Request(url, data=json.dumps({"chat_id": self.chat_id, "text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
         self._post(request)

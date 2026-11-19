@@ -5,14 +5,7 @@ from types import MappingProxyType
 
 from services.alerting.outbox import OutboxJob, destination_label
 from services.detection.models import required_text
-
-
-class RetryableSendError(RuntimeError):
-    """Adapter guarantees non-acceptance and permits a bounded later retry."""
-
-
-class RejectedSendError(RuntimeError):
-    """Adapter guarantees a permanent rejection; do not retry."""
+from .transport import RemoteBinding, TransportFeedback, RetryableSendError, RejectedSendError, UncertainSendError
 
 
 @dataclass(frozen=True)
@@ -45,22 +38,33 @@ class OutboxDispatcher:
         provider = self.destinations.get(job.destination)
         if provider is None or getattr(provider, "name", None) != job.provider:
             return DispatchResult(job, False, "unconfigured-destination")
-        claimed = self.repository.claim(job_id, network_scope=self.scope, now=self.clock(), lease_seconds=self.lease_seconds)
+        binding = getattr(provider, 'binding', None)
+        if not isinstance(binding, RemoteBinding):binding = None
+        if self.repository.get_remote_binding(network_scope=self.scope, destination=job.destination) != binding:
+            return DispatchResult(job, False, 'unverified-destination')
+        claimed = self.repository.claim(job_id, network_scope=self.scope, now=self.clock(), lease_seconds=self.lease_seconds, binding=binding)
         if claimed is None:
             return DispatchResult(self.repository.get(job_id, network_scope=self.scope), False, "not-claimable")
         # No database transaction is held during this single provider invocation.
+        feedback = None
         try:
-            provider.send(claimed.snapshot.to_alert())
+            result = provider.send(claimed.snapshot.to_alert())
+            if isinstance(result, TransportFeedback):feedback = result
             outcome = "sent"
-        except RetryableSendError:
+        except RetryableSendError as exc:
+            feedback = exc.feedback
             outcome = "retry"
-        except RejectedSendError:
+        except RejectedSendError as exc:
+            feedback = exc.feedback
             outcome = "rejected"
+        except UncertainSendError as exc:
+            feedback = exc.feedback
+            outcome = 'uncertain'
         except Exception:
             # Generic transport errors do not establish remote non-acceptance.
             outcome = "uncertain"
         saved = self.repository.complete(job_id, claimed.active_attempt_id, network_scope=self.scope,
-                                         outcome=outcome, now=self.clock())
+                                         outcome=outcome, now=self.clock(), feedback=feedback)
         if saved is None:
             raise RuntimeError("dispatch completion is unavailable")
         return DispatchResult(saved, True)

@@ -36,6 +36,10 @@ PostgreSQL cases, with no skips. No worker is activated.
 programmatic startup route that admits alerts without immediate-send fallback.
 Its isolated regression passed all 927 tests, including 315 PostgreSQL cases,
 with no skips. Normal CLI startup remains immediate.
+[Pinned remote adapters](docs/development/milestone-4-remote-delivery.md) now add
+explicit recipient checks, shared cooldowns and conservative provider outcomes.
+Their isolated regression passed all 973 tests, including 332 PostgreSQL cases,
+with no skips. No adapter or worker is activated.
 
 Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; every newer interpreter/dependency combination has not been certified.
 

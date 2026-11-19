@@ -127,6 +127,7 @@ class OutboxCommands:
         decision = _admission(self.repository.get_admission(job_id, network_scope=self.scope))
         attempts = self.repository.inspect_attempts(job_id, network_scope=self.scope)
         cadence = self.repository.get_cadence(network_scope=self.scope, destination=job["destination"])
+        transport = self.repository.inspect_transport(network_scope=self.scope, destination=job['destination'])
         lines = ["Sentinel Outbox Job", "", *self._job_lines(job), f"Updated {job['updated_at']}",
                  f"Claim expiry {job['lease_expires_at'] or 'none'}"]
         if cadence:
@@ -134,6 +135,11 @@ class OutboxCommands:
                           f"Destination next eligible {cadence['next_attempt_at']}"])
         else:
             lines.append("Dispatch pacing is not configured.")
+        if transport:
+            lines.extend(['Remote binding pinned; ' + ('blocked pending review' if transport['blocked'] else 'not blocked'),
+                          'Shared provider next eligible ' + transport['next_allowed_at']])
+        else:
+            lines.append('Remote binding is not configured.')
         if job["status"] == "uncertain":
             lines.append("External acceptance is unknown; this view does not retry the message.")
         elif job["status"] == "sent":
@@ -151,4 +157,4 @@ class OutboxCommands:
             lines.append("Some attempt metadata is unavailable.")
         if not attempts and not job["attempt_count"]:
             lines.append("No provider attempt recorded.")
-        return CommandResponse("\n".join(lines), command="outbox-job", data={"job": job, "admission": decision, "attempts": attempts, "cadence": cadence})
+        return CommandResponse("\n".join(lines), command="outbox-job", data={"job": job, "admission": decision, "attempts": attempts, "cadence": cadence, "transport": transport})

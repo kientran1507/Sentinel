@@ -78,12 +78,21 @@ unfinished.
 The [queue-only intake slice](development/milestone-4-queue-intake.md) adds
 explicit programmatic runtime construction that admits alerts to logical
 destinations without constructing immediate senders or falling back on failure.
-Receipts describe admission rather than delivery. The latest isolated
+Receipts describe admission rather than delivery. Its isolated
 regression passed all **927 tests**, including **315 PostgreSQL cases**, with no
 skips, errors or failures and successful cleanup. The full pipeline preserved
 twenty events/alerts while admitting four jobs across two platform labels.
 No schema migration, CLI activation or dispatch worker is added; production
 remains unchanged.
+
+The [remote delivery slice](development/milestone-4-remote-delivery.md) adds
+explicit Discord/Telegram queue adapters with immutable recipient pins, metadata
+verification, bounded HTTPS and durable shared cooldown/block groups. Provider
+responses are simulated only. The latest isolated regression passed all **973
+tests**, including **332 PostgreSQL cases**, with no skips, errors or failures
+and successful cleanup.
+PostgreSQL 14 / SQLite 18 add empty tables without pinning old work. No live
+credential lookup, provider probe, real message or production activation occurs.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.

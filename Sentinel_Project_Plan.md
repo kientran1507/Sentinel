@@ -115,12 +115,14 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement scoped send-attempt history and read-only inspection; [505 unit/SQLite tests passed](docs/development/milestone-4-delivery-history.md).
 - [x] Implement explicit durable dispatch and conservative uncertain-outcome handling with bounded attempts; [530 unit/SQLite tests passed](docs/development/milestone-4-outbox.md).
 - [x] Implement explicit [queue-only intake](docs/development/milestone-4-queue-intake.md) with no immediate-send fallback; 927 tests passed, including 315 PostgreSQL cases, with no skips.
-- [ ] Finish remote destination binding/versioning and conservative provider retry classification before dispatch integration.
+- [x] Implement explicit [remote identity pins and conservative provider outcomes](docs/development/milestone-4-remote-delivery.md); 973 tests passed, including 332 PostgreSQL cases, with no skips.
+- [ ] Validate real remote bindings and complete reviewed worker integration before queued delivery activation.
 - [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md).
 - [x] Implement safe operator queue inspection; [847 tests passed, including 280 PostgreSQL cases, with no skips](docs/development/milestone-4-outbox-inspection.md).
 - [x] Implement the owner-selected per-device [offline/recovery cooldown](docs/development/milestone-4-presence-cooldown.md); 871 tests passed, including 291 PostgreSQL cases, with no skips.
 - [x] Implement explicit durable [destination dispatch cadence](docs/development/milestone-4-dispatch-cadence.md); 900 tests passed, including 305 PostgreSQL cases, with no skips.
-- [ ] Define shared-provider-account throttling and rate-limit response handling before activation.
+- [x] Implement controlled shared transport groups and response-driven cooldowns/blocks; 973-test cross-backend regression passed.
+- [ ] Review persistent-block recovery, worker lifecycle, leases and scheduling fairness before activation.
 - [ ] Validate rollout, recovery and compatibility before any production migration.
 
 ## Milestone 5: API and Dashboard

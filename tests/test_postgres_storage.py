@@ -37,12 +37,13 @@ from tests.test_outbox_inspection import OutboxInspectionContract, OutboxInspect
 from tests.test_presence_cooldown import PresenceCooldownContract
 from tests.test_dispatch_cadence import DispatchCadenceContract
 from tests.test_queue_intake import QueueIntakeContract
+from tests.test_remote_delivery import RemoteDeliveryContract
 
 
 TEST_DATABASE_URL = os.getenv("SENTINEL_TEST_DATABASE_URL")
 
 
-class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, PresenceCooldownContract, DispatchCadenceContract, QueueIntakeContract, unittest.TestCase):
+class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, PresenceCooldownContract, DispatchCadenceContract, QueueIntakeContract, RemoteDeliveryContract, unittest.TestCase):
     def setUp(self):
         if not TEST_DATABASE_URL:
             self.skipTest("SENTINEL_TEST_DATABASE_URL is not configured")
@@ -655,6 +656,7 @@ class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepository
         repository = self.admission_repository()
         job = self.admit_alert(repository).job
         with self.storage.transaction() as connection:
+            connection.execute("DROP TABLE notification_remote_bindings")
             connection.execute("DROP TABLE notification_dispatch_cadence")
             connection.execute("DROP TABLE notification_admissions")
             connection.execute("DROP TABLE notification_admission_policies")
@@ -755,3 +757,25 @@ class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepository
         self.assertEqual(self.admin.execute(f'SELECT schema_version FROM {self.schema}.storage_metadata').fetchone()[0], 12)
         self.assertIsNone(self.admin.execute('SELECT to_regclass(%s)', (self.schema + '.notification_dispatch_cadence',)).fetchone()[0])
         self.storage.initialize(); self.assertEqual(self.cadence_repository().get(job.job_id, network_scope='lab'), job)
+
+    def previous_remote_schema(self):
+        job = self.remote_job()
+        with self.storage.transaction() as connection:
+            connection.execute('DROP TABLE notification_remote_bindings'); connection.execute('DROP TABLE notification_transport_limits')
+            connection.execute('UPDATE storage_metadata SET schema_version=13')
+        self.storage.close(); return job
+
+    def test_remote_upgrade_preserves_jobs_without_pins_or_limits(self):
+        job = self.previous_remote_schema(); self.storage.initialize(); repo = self.remote_repo()
+        self.assertEqual(repo.get(job.job_id, network_scope='lab'), job)
+        self.assertIsNone(repo.get_remote_binding(network_scope='lab', destination='telegram-v1'))
+        self.assertEqual(self.remote_rows()['notification_transport_limits'], [])
+
+    def test_remote_failed_upgrade_rolls_back_previous_schema_and_recovers(self):
+        job = self.previous_remote_schema()
+        broken = Migration(14, 'failed remote upgrade', MIGRATIONS[13].statements + ('INVALID SQL',))
+        with patch('services.storage.migrations.MIGRATIONS', MIGRATIONS[:13] + (broken,)):
+            with self.assertRaises(StorageInitializationError):self.storage.initialize()
+        self.assertEqual(self.admin.execute(f'SELECT schema_version FROM {self.schema}.storage_metadata').fetchone()[0], 13)
+        self.assertIsNone(self.admin.execute('SELECT to_regclass(%s)', (self.schema + '.notification_remote_bindings',)).fetchone()[0])
+        self.storage.initialize(); self.assertEqual(self.remote_repo().get(job.job_id, network_scope='lab'), job)
