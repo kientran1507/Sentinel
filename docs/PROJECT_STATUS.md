@@ -69,11 +69,21 @@ remain unchanged.
 The [dispatch pacing slice](development/milestone-4-dispatch-cadence.md) adds
 explicit persistent destination send intervals, atomic claim reservations and
 one in-flight job per configured destination. PostgreSQL 13 / SQLite 17 add an
-initially empty cadence table; no policy is enabled automatically. The latest
+initially empty cadence table; no policy is enabled automatically. Its
 isolated regression passed all **900 tests**, including **305 PostgreSQL cases**,
 with no skips, errors or failures and successful cleanup. Shared-account provider
 throttling, real binding/error classification and runtime activation remain
 unfinished.
+
+The [queue-only intake slice](development/milestone-4-queue-intake.md) adds
+explicit programmatic runtime construction that admits alerts to logical
+destinations without constructing immediate senders or falling back on failure.
+Receipts describe admission rather than delivery. The latest isolated
+regression passed all **927 tests**, including **315 PostgreSQL cases**, with no
+skips, errors or failures and successful cleanup. The full pipeline preserved
+twenty events/alerts while admitting four jobs across two platform labels.
+No schema migration, CLI activation or dispatch worker is added; production
+remains unchanged.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.

@@ -32,6 +32,10 @@ with no skips. It is not active in the running sender.
 adds explicit durable send intervals and one in-flight claim per configured
 destination. Its isolated regression passed all 900 tests, including 305
 PostgreSQL cases, with no skips. No worker is activated.
+[Queue-only intake](docs/development/milestone-4-queue-intake.md) adds an explicit
+programmatic startup route that admits alerts without immediate-send fallback.
+Its isolated regression passed all 927 tests, including 315 PostgreSQL cases,
+with no skips. Normal CLI startup remains immediate.
 
 Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; every newer interpreter/dependency combination has not been certified.
 

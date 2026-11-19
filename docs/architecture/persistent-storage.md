@@ -104,6 +104,12 @@ admission profile before the job; claim, attempt history and next slot commit
 together. No SQL transaction spans the provider call. No destination is paced
 automatically. [Pacing contract](../development/milestone-4-dispatch-cadence.md)
 
+The [queue-only intake adapter](../development/milestone-4-queue-intake.md) uses
+existing admission/job tables and adds no migration. Original alert persistence
+still precedes notification intake as an independent best-effort operation.
+Destination admissions commit separately; typed receipts distinguish suppression
+from unavailable/possibly committed outcomes. No immediate-send fallback occurs.
+
 The opt-in discovery sink additionally writes canonical sightings and actual hostname-resolution evidence after attempting inventory persistence. It uses deterministic observation IDs, not a new-asset classification, and never invokes the alert bus. Source batches and each resulting canonical record have independent best-effort writes. See [discovery evidence](security-events.md#discovery-evidence).
 
 Write failures after startup are logged and isolated from monitoring and notifications. Writes are synchronous and may delay a poll. The development send-attempt ledger records provider-call outcomes independently; the separate explicit outbox provides durable dispatch state but is not connected to runtime sending. No automatic runtime retry or human delivery receipt is enabled.
@@ -133,6 +139,11 @@ The subsequent [dispatch cadence run](../development/milestone-4-dispatch-cadenc
 passed all 900 tests, including 305 PostgreSQL cases, with no skips and successful
 cleanup. It covers PostgreSQL 13 / SQLite 17 upgrades and failed-upgrade rollback
 without enabling pacing for existing destinations.
+The subsequent [queue-intake run](../development/milestone-4-queue-intake.md)
+passed all 927 tests, including 315 PostgreSQL cases, with no skips and successful
+cleanup. It covers exclusive queue/default runtime construction, original
+event/alert history, partial admissions and unknown commit outcomes. No new
+schema migration or production activation is included.
 
 The [acceptance matrix](../development/milestone-1-acceptance.md) records test coverage and results. PostgreSQL tests verify migration/rollback, reconciliation, history, command fallback, and recovery after terminating only test-owned sessions. PostgreSQL extracts alert snapshot IPs with a JSONB expression; SQLite uses `json_extract`.
 

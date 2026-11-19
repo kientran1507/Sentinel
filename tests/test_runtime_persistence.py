@@ -157,5 +157,56 @@ class TestRuntimePersistence(unittest.TestCase):
             self.assertEqual(len(provider.alerts), 1)
 
 
+    def test_runtime_queue_configuration_is_validated_before_storage_is_opened(self):
+        with patch('scripts.sentinel.SQLiteStorage') as sqlite, patch('scripts.sentinel.PostgreSQLStorage') as postgres:
+            with self.assertRaises(ValueError):create_runtime(queued_delivery={})
+            sqlite.assert_not_called(); postgres.assert_not_called()
+
+    def test_runtime_explicit_queue_mode_never_constructs_immediate_senders_or_contacts_providers(self):
+        from services.alerting.admission import AdmissionPolicy
+        from services.alerting.queued import QueueConfiguration, QueueDestination, QueuedNotificationManager
+        from services.storage import OutboxRepository
+        from tests.test_outbox_models import snapshot
+        config = QueueConfiguration((QueueDestination('telegram-v1', 'telegram'), QueueDestination('discord-v1', 'discord')),
+                                    AdmissionPolicy(presence_cooldown_seconds=600))
+        with tempfile.TemporaryDirectory() as directory:
+            environment = dict(ZTE_ROUTER_URL='http://router.invalid', ZTE_USERNAME='fixture', ZTE_PASSWORD='fixture',
+                SENTINEL_STORAGE_BACKEND='sqlite', SENTINEL_DATABASE_PATH=str(Path(directory) / 'queued.db'), SENTINEL_NETWORK_SCOPE='lab',
+                DISCORD_WEBHOOK_URL='https://fixture.invalid/private', TELEGRAM_BOT_TOKEN='fixture-token', TELEGRAM_CHAT_ID='fixture-chat')
+            with patch.dict(os.environ, environment, clear=True), patch('scripts.sentinel.NotificationManager') as immediate, \
+                 patch('scripts.sentinel.ZTEH3601PClient'), patch('services.alerting.notifications.urlopen') as transport:
+                runtime = create_runtime(queued_delivery=config)
+                try:
+                    self.assertIsInstance(runtime.alert_engine.notification_manager.notifications, QueuedNotificationManager)
+                    result = runtime.alert_engine.notification_manager.notify(snapshot().to_alert())
+                    self.assertEqual([value.status for value in result.receipts], ['accepted', 'accepted'])
+                    self.assertIsNotNone(AlertRepository(runtime.storage).get('alert-1'))
+                    repo = OutboxRepository(runtime.storage)
+                    self.assertEqual(len(repo.query_metadata(network_scope='lab')), 2)
+                    self.assertIsNone(repo.get_cadence(network_scope='lab', destination='telegram-v1'))
+                    with runtime.storage.transaction() as connection:
+                        self.assertEqual(connection.execute('SELECT COUNT(*) AS total FROM notification_deliveries').fetchone()['total'], 0)
+                    immediate.assert_not_called(); transport.assert_not_called()
+                finally:runtime.stop()
+
+    def test_runtime_default_mode_preserves_immediate_fixture_sending_without_queue_admission(self):
+        from tests.test_outbox_models import snapshot
+        from services.storage import OutboxRepository
+        provider = RecordingProvider(); real_manager = NotificationManager
+        with tempfile.TemporaryDirectory() as directory:
+            environment = dict(ZTE_ROUTER_URL='http://router.invalid', ZTE_USERNAME='fixture', ZTE_PASSWORD='fixture',
+                SENTINEL_STORAGE_BACKEND='sqlite', SENTINEL_DATABASE_PATH=str(Path(directory) / 'immediate.db'), SENTINEL_NETWORK_SCOPE='lab')
+            with patch.dict(os.environ, environment, clear=True), patch('scripts.sentinel.ZTEH3601PClient'), \
+                 patch('scripts.sentinel.NotificationManager', side_effect=lambda **kwargs: real_manager([provider], **kwargs)), \
+                 patch.object(real_manager, 'add_from_environment'), patch('scripts.sentinel.QueuedNotificationManager') as queued:
+                runtime = create_runtime()
+                try:
+                    result = runtime.alert_engine.notification_manager.notify(snapshot().to_alert())
+                    self.assertEqual(result, {'recording': True}); self.assertEqual(len(provider.alerts), 1)
+                    self.assertEqual(OutboxRepository(runtime.storage).query_metadata(network_scope='lab'), [])
+                    queued.assert_not_called()
+                finally:runtime.stop()
+
+
 if __name__ == "__main__":
     unittest.main()

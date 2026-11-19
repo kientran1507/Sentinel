@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from services.alerting.engine import Alert
 from services.alerting.notifications import NotificationManager
+from services.alerting.queued import QueuedNotificationManager, QueueNotificationResult
 from services.discovery.models import DeviceEvent, DiscoveredDevice, ZTEDevice, ZTEObservation
 from services.discovery.collector_health import CollectorHealthEvent
 from services.detection import DetectionEngine, RuleRegistry, default_rules
@@ -214,10 +215,10 @@ class NotificationDeliveryAudit:
 class PersistingNotificationManager:
     """Additive alert persistence wrapper that preserves notification behavior."""
 
-    def __init__(self, notifications: NotificationManager, persistence: RuntimePersistence):
+    def __init__(self, notifications: NotificationManager | QueuedNotificationManager, persistence: RuntimePersistence):
         self.notifications = notifications
         self.persistence = persistence
 
-    def notify(self, alert: Alert) -> dict[str, bool]:
+    def notify(self, alert: Alert) -> dict[str, bool] | QueueNotificationResult:
         self.persistence.persist_alert(alert)
         return self.notifications.notify(alert)

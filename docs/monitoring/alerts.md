@@ -30,7 +30,7 @@ resend is enabled. These changes are not deployed to the accepted running image.
 
 An [explicit outbox](../development/milestone-4-outbox.md) adds frozen message
 snapshots, logical destination identity, atomic claims and bounded dispatch in
-development. It is not connected to this runtime pipeline or any scheduler.
+development. It is not selected by normal CLI startup or connected to a scheduler.
 Generic transport errors stop as uncertain; real adapters have not been changed
 to claim guaranteed non-acceptance for retries. Tests use fixture senders only.
 
@@ -46,6 +46,13 @@ for each MAC-identified device. The first offline and recovery are eligible
 independently; repeats are suppressed while their original alerts remain in
 history. Other devices and non-connection alerts retain existing admission rules.
 This development policy is not enabled in the running sender.
+
+The [queue-only intake slice](../development/milestone-4-queue-intake.md) adds an
+explicit programmatic `create_runtime(queued_delivery=...)` option for integration
+tests. It reuses live/durable history and selects queue admission instead of
+immediate senders. Suppression or unavailable storage never falls back to sending.
+Receipts mean admission, not delivery. Normal CLI startup remains immediate,
+and no dispatch worker or real remote binding is configured.
 
 Separate [destination dispatch pacing](../development/milestone-4-dispatch-cadence.md)
 limits claim reservations for already admitted jobs. Its development policy uses

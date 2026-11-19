@@ -36,12 +36,13 @@ from tests.test_admission import AdmissionContract
 from tests.test_outbox_inspection import OutboxInspectionContract, OutboxInspectionCommandsContract
 from tests.test_presence_cooldown import PresenceCooldownContract
 from tests.test_dispatch_cadence import DispatchCadenceContract
+from tests.test_queue_intake import QueueIntakeContract
 
 
 TEST_DATABASE_URL = os.getenv("SENTINEL_TEST_DATABASE_URL")
 
 
-class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, PresenceCooldownContract, DispatchCadenceContract, unittest.TestCase):
+class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, PresenceCooldownContract, DispatchCadenceContract, QueueIntakeContract, unittest.TestCase):
     def setUp(self):
         if not TEST_DATABASE_URL:
             self.skipTest("SENTINEL_TEST_DATABASE_URL is not configured")

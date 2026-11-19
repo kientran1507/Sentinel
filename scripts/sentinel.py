@@ -21,6 +21,7 @@ if str(repo_root) not in sys.path:
     sys.path.insert(0, str(repo_root))
 
 from services.alerting.notifications import NotificationManager
+from services.alerting.queued import QueueConfiguration, QueuedNotificationManager
 from services.alerting.engine import AlertEngine
 from services.commands.service import CommandService
 from services.commands.handler import CommandHandler
@@ -43,6 +44,7 @@ from services.storage import (
     SQLiteStorage,
     PostgreSQLStorage,
     HistoryService,
+    OutboxRepository,
     get_network_scope,
     get_storage_backend,
 )
@@ -425,7 +427,10 @@ def refresh_registry() -> DeviceRegistry:
     return registry
 
 
-def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None) -> SentinelRuntime:
+def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None,
+                   queued_delivery: QueueConfiguration | None = None) -> SentinelRuntime:
+    if queued_delivery is not None and not isinstance(queued_delivery, QueueConfiguration):
+        raise ValueError("queued_delivery requires a validated QueueConfiguration")
     required = ["ZTE_ROUTER_URL", "ZTE_USERNAME", "ZTE_PASSWORD"]
     missing = [key for key in required if not os.getenv(key)]
     if missing:
@@ -442,8 +447,14 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
         presence_tracker = PresenceTracker(registry)
         event_bus = EventBus()
         alert_history = AlertHistory()
-        notification_manager = NotificationManager(audit=persistence.delivery_audit)
-        notification_manager.add_from_environment()
+        if queued_delivery is None:
+            notification_manager = NotificationManager(audit=persistence.delivery_audit)
+            notification_manager.add_from_environment()
+        else:
+            notification_manager = QueuedNotificationManager(
+                OutboxRepository(storage, admission_policy=queued_delivery.admission_policy),
+                network_scope=persistence.assets.network_scope, configuration=queued_delivery,
+            )
         alert_notifications = PersistingNotificationManager(notification_manager, persistence)
         alert_engine = AlertEngine(notification_manager=alert_notifications, alert_history=alert_history)
         alert_engine.attach(event_bus)

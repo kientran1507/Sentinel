@@ -83,6 +83,13 @@ add an empty cadence table. Its isolated regression passed all 900 tests,
 including 305 PostgreSQL cases, with no skips and successful cleanup. No sender
 or scheduler is activated. Shared-account provider throttling is separate work.
 
+The [queue-only intake slice](milestone-4-queue-intake.md) adds an explicit
+programmatic factory option and typed admission receipts. It selects a single
+notification route and never falls back to immediate sending after suppression
+or storage errors. Its isolated regression passed all 927 tests, including 315
+PostgreSQL cases, with no skips and successful cleanup. Normal CLI startup,
+remote recipient binding and production dispatch activation remain unchanged.
+
 Before production reliance, separately validate backup/restore, upgrades with
 stopped writers, platform delivery, real network-partition timeouts, retention
 and deployment hardening. Activating durable retry dispatch and cross-backend
