@@ -45,7 +45,7 @@ explicit recipient checks, shared cooldowns and conservative provider outcomes.
 Their isolated regression passed all 973 tests, including 332 PostgreSQL cases,
 with no skips. No adapter or worker is activated.
 
-Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; every newer interpreter/dependency combination has not been certified.
+Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; full runtime validation on Python 3.10 and other interpreter/dependency combinations remains separate.
 
 ```powershell
 python -m venv .venv

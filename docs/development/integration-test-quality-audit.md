@@ -21,7 +21,11 @@ This deepens the [existing suite audit](test-suite-audit-20261119.md). It audits
 - The roughly **76-second** runtime is credible for small, local, CPU-capped fixtures with no real source polling, provider network waits or durable-disk flushes. Speed alone is not a quality defect.
 - Strongest evidence: scoped persistence, normalization/replay identity, transaction rollback, independently connected concurrent writers, audited operator actions, bounded retry/uncertain-send behavior and device reconnect suppression. Largest remaining risks: process-death loss/recovery, sustained overload, representative detection errors, real platform lifecycle/identity and complete detection-to-notification behavior.
 
-**No production code, existing tests or CI configuration was changed. No load test, mutation test, new database/container, real notification or live collector was started for this audit.**
+**No production code, original tests or CI configuration was changed.** The
+frozen classification/source pass reused the earlier measurements and started
+no additional database/container, live collector, notification, load or mutation
+experiment. Later isolated additions and the two separately approved copied-source
+mutations are explicitly recorded in the follow-up, outside that baseline.
 
 Later bounded checks on the unchanged source found additional concrete limits:
 malformed JSON can discard an otherwise valid host batch; SQLite control-flow
@@ -38,6 +42,24 @@ the running system, and they do not change the baseline classification counts.
 Verified: AST/source inspection of all 419 definitions, recursively resolved test helpers/properties and backend-specific fixtures; review of the affected application implementations; comparison with the existing unchanged source and previously completed timing/coverage artifacts. The earlier measurement recorded three complete normal runs plus one line-traced run, each **973 passed, zero skipped**, and successful guarded cleanup. These are reused measurements, not a claim that this audit reran the suite. The existing **90.62% application executable-line coverage** remains evidence for this unchanged commit, not an end-to-end success rate; an absent feature such as finding-to-alert forwarding has no implementation lines for that metric to uncover.
 
 Classifications are **source-based judgments under the explicit rubric below**, corroborated by the prior passing executions. There is no new per-test SQL statement trace, runtime component trace or empirical mutation-survival measurement. The inventory distinguishes setup SQL from the operation actually under test. Static symbol/helper lists can include unused alternatives inside a helper; the reviewed component-path and dependency notes identify such limits. Dynamic factory/attribute patch targets remain labelled dynamic instead of pretending their exact runtime value was traced.
+
+The reported 90.62% is **8,150 of 8,994 application executable lines**. Including
+671 deliberately unexecuted manual-diagnostic lines gives **84.32%** across the
+79 reported source files. These definitions are in the original coverage CSV,
+not an improved percentage invented for the added tests. No new full-suite line
+or formal branch measurement was taken after the additions.
+
+The later NUL/service and admission-order reproductions also exercise Python
+lines that were already present in the baseline covered set:
+[_freeze_json's primitive acceptance](../../services/events/models.py#L52),
+[SQLite JSON extraction](../../services/storage/sqlite.py#L29),
+[query expression construction](../../services/storage/security_events.py#L125)
+and the [admission time guard](../../services/storage/outbox.py#L184). Native
+SQL value behavior and relevant scheduling contexts still escaped the previous
+assertions. More line coverage alone would not fix those omissions. Real-component
+classification, assertion strength, representative data and operational acceptance
+are separate axes; neither the fraction labelled real integration nor a line
+coverage percentage is a percentage of security reliability.
 
 The complete per-case evidence is [integration-inventory.csv](integration-test-quality-audit/integration-inventory.csv): **704 rows**, with runnable ID, defining path/class/line, classification/reason, backend, setup SQL versus tested-path database activity, real component path, mocked/stubbed dependencies, raw call evidence and helper/fixture source references. It makes the classification inspectable rather than offering only aggregate counts.
 

@@ -91,6 +91,42 @@ files and application code remain unchanged. The corrected method passed on
 the local Python 3.11 runtime; this is not a claim that a full Python 3.10 run
 has occurred. Earlier sealed reports retain their original source copies.
 
+A read-only grammar check parsed all 138 tracked Python files with the Python
+3.10 grammar target, with zero syntax errors and no application imports. It ran
+under Python 3.11.2 and does not establish 3.10 library, dependency or runtime
+compatibility. The private result is retained as
+`integration-quality-audit-20261119.8ryedjoq/PYTHON310-GRAMMAR-OBSERVATION.json`
+under `sentinel-acceptance`. Grammar parsing is not another test-suite case.
+
+## Classification of the additions
+
+The same source-based integration rubric was applied to all seven new methods.
+Their [per-method assessment](integration-reliability-observations/additive-test-assessment.csv)
+lists exact paths/lines, actual components, doubles, backend and assertion limits.
+Two are real subsystem integration (owned subprocess I/O and SQLite initialization
+state preservation); five are partial integration with fixture sources/providers.
+Six use real SQLite and one has no database. None adds PostgreSQL executions or
+true running-service end-to-end acceptance.
+
+| Checkpoint | Original unit category, not reclassified | Real integration | Partial integration | Mock-heavy | Unit-focused/misclassified integration | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen original suite | 269 | 498 | 188 | 4 | 14 | 973 |
+| With seven accepted additions | 269 | 500 | 193 | 4 | 14 | 980 |
+
+The 14 unit-focused cases retain their original inventory placement in this
+comparison; they are not also added to the unit column. The 269 original unit
+cases were outside the deep per-integration reclassification. Thus this table
+does not pretend to certify the purity of every original unit label. Backend
+fixture counts become 376 SQLite, 332 PostgreSQL and 272 no-database/fixture
+executions across the whole suite, including the original unit category.
+
+The additions are not exhaustive. In particular, the labelled corpus checks
+documented policy cases rather than a population of real attacks, initialization
+seeds one representative job, and direct-child timeout cleanup does not certify
+process-family cleanup. The later unchanged-source observations demonstrate
+remaining gaps even though all 980 accepted cases passed. No new full-suite line
+or branch coverage percentage has been measured for the added methods.
+
 ## Remaining scope
 
 These remain in-process/fixture integrations, not running-service end-to-end
