@@ -181,6 +181,11 @@ OUTBOX_INSPECTION_STATEMENTS = (
 )
 
 
+PRESENCE_COOLDOWN_STATEMENTS = (
+    "CREATE INDEX IF NOT EXISTS idx_admissions_group_time ON notification_admissions (network_scope, destination, group_key, status, observed_at, job_id)",
+)
+
+
 MIGRATIONS = (
     Migration(
         1,
@@ -252,6 +257,7 @@ MIGRATIONS = (
     Migration(9, "explicit bounded notification dispatch", OUTBOX_STATEMENTS),
     Migration(10, "scoped notification admission policy", ADMISSION_STATEMENTS),
     Migration(11, "notification inspection pagination indexes", OUTBOX_INSPECTION_STATEMENTS),
+    Migration(12, "device presence cooldown lookup index", PRESENCE_COOLDOWN_STATEMENTS),
 )
 
 

@@ -71,6 +71,12 @@ Its cross-backend test passed all 847 cases, including 280 PostgreSQL cases,
 with no skips and successful fixture cleanup. PostgreSQL 11 / SQLite 15 add
 indexes only; production dispatch and migrations remain inactive.
 
+The owner-selected [presence cooldown](milestone-4-presence-cooldown.md) adds an
+opt-in rolling ten-minute per-device offline/recovery limit with preserved alert
+history. Its isolated regression passed all 871 tests, including 291 PostgreSQL
+cases, with no skips and successful cleanup. PostgreSQL 12 / SQLite 16 add one
+lookup index; the running notification policy is unchanged.
+
 Before production reliance, separately validate backup/restore, upgrades with
 stopped writers, platform delivery, real network-partition timeouts, retention
 and deployment hardening. Activating durable retry dispatch and cross-backend

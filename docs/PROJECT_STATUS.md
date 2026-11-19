@@ -53,9 +53,18 @@ request, and no production change was made.
 The [queue inspection slice](development/milestone-4-outbox-inspection.md) adds
 scoped read-only `/outbox`, `/outbox-job` and `/admissions` commands with bounded
 metadata views and filtering. PostgreSQL 11 / SQLite 15 add pagination indexes
-only. The latest isolated cross-backend regression passed all **847 tests**,
+only. Its isolated cross-backend regression passed all **847 tests**,
 including **280 PostgreSQL cases**, with no skips, errors or failures. Guarded
 fixture cleanup passed. No dispatcher or production upgrade is activated.
+
+The owner-selected [device reconnect cooldown](development/milestone-4-presence-cooldown.md)
+adds an opt-in ten-minute rolling limit per device and offline/recovery transition,
+with durable suppression decisions and preserved alert history. Other devices and
+non-connection alerts keep their existing admission behavior. PostgreSQL 12 /
+SQLite 16 add one lookup index. The latest isolated regression passed all
+**871 tests**, including **291 PostgreSQL cases**, with no skips, errors or
+failures and successful cleanup. The running sender and production configuration
+remain unchanged.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.

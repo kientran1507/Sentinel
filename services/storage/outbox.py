@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 
 from services.alerting.delivery import DeliveryAttempt, alert_identity, attempt_identity, provider_name
-from services.alerting.admission import ADMISSION_REASONS, AdmissionDecision, AdmissionPolicy, AdmissionResult, digest, fixed_window, group_key
+from services.alerting.admission import ADMISSION_REASONS, AdmissionDecision, AdmissionPolicy, AdmissionResult, digest, fixed_window, group_key, presence_cooldown_applies
 from services.alerting.outbox import NotificationSnapshot, OutboxCursor, OutboxJob, OutboxStatus, RetryPolicy, destination_label, job_identity
 from services.detection.models import aware_utc, required_text
 from .base import StorageError
@@ -209,6 +209,18 @@ class OutboxRepository:
         count = connection.execute("SELECT COUNT(*) AS total" + window_query, parameters).fetchone()["total"]
         if count >= admission.max_per_window:
             return "destination-rate"
+        if admission.presence_cooldown_seconds and presence_cooldown_applies(value.snapshot):
+            try:
+                since = value.created_at - timedelta(seconds=admission.presence_cooldown_seconds)
+            except OverflowError as exc:
+                raise ValueError("device presence cooldown exceeds supported dates") from exc
+            # Accepted admissions anchor the rolling interval; suppressed repeats never extend it.
+            prior = connection.execute("SELECT job_id FROM notification_admissions "
+                "WHERE network_scope=? AND destination=? AND group_key=? AND status='accepted' "
+                "AND observed_at>? AND observed_at<=? ORDER BY observed_at DESC, job_id DESC LIMIT 1",
+                (value.network_scope, value.destination, group, _time(since), _time(value.created_at))).fetchone()
+            if prior is not None:
+                return "group-rate"
         # Count all actual jobs, including pre-policy jobs; the destination check bounds this read to <1,000 rows.
         rows = connection.execute("SELECT snapshot" + window_query, parameters).fetchall()
         repeated = sum(group_key(value.network_scope, value.destination, NotificationSnapshot.from_dict(json.loads(row["snapshot"]))) == group

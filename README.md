@@ -24,6 +24,10 @@ enforce severity, queue capacity and repeated-alert budgets with durable decisio
 [Queue inspection](docs/development/milestone-4-outbox-inspection.md) adds scoped
 read-only queue, job and suppression-decision commands. Its isolated regression
 passed all 847 tests, including 280 PostgreSQL cases, with no skips.
+An opt-in [device reconnect cooldown](docs/development/milestone-4-presence-cooldown.md)
+now limits repeated offline/recovery admissions per device for ten minutes.
+Its isolated regression passed all 871 tests, including 291 PostgreSQL cases,
+with no skips. It is not active in the running sender.
 
 Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; every newer interpreter/dependency combination has not been certified.
 

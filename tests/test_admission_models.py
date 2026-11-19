@@ -3,8 +3,9 @@ import unittest
 from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timedelta, timezone
 
-from services.alerting.admission import AdmissionDecision, AdmissionPolicy, digest, fixed_window, group_key
-from services.alerting.engine import Severity
+from services.alerting.admission import AdmissionDecision, AdmissionPolicy, digest, fixed_window, group_key, presence_cooldown_applies
+from services.alerting.engine import AlertType, Severity
+from services.discovery.models import DeviceEventType
 from tests.test_outbox_models import NOW, snapshot
 
 
@@ -69,3 +70,26 @@ class TestAdmissionModels(unittest.TestCase):
     def test_admission_digests_are_stable_for_canonical_mappings(self):
         self.assertEqual(digest({"b": 2, "a": 1}), digest({"a": 1, "b": 2}))
         self.assertNotEqual(digest({"a": 1}), digest({"a": 2}))
+
+    def test_presence_policy_bounds_and_legacy_profile_compatibility(self):
+        value = AdmissionPolicy(presence_cooldown_seconds=600)
+        self.assertEqual(AdmissionPolicy.from_dict(value.to_dict()), value)
+        legacy = AdmissionPolicy().to_dict(); del legacy['presence_cooldown_seconds']
+        self.assertEqual(AdmissionPolicy.from_dict(legacy), AdmissionPolicy())
+        self.assertEqual(AdmissionPolicy().presence_cooldown_seconds, 0)
+        for invalid in (True, -1, 3601, '600', None):
+            with self.subTest(value=invalid), self.assertRaises(ValueError):
+                AdmissionPolicy(presence_cooldown_seconds=invalid)
+        with self.assertRaises(ValueError):
+            AdmissionPolicy.from_dict(legacy | {'unexpected': 600})
+
+    def test_presence_policy_selects_only_standard_offline_recovery_with_valid_mac(self):
+        value = snapshot()
+        self.assertTrue(presence_cooldown_applies(value))
+        self.assertTrue(presence_cooldown_applies(replace(value, mac_address='02-11-22-33-44-55')))
+        self.assertTrue(presence_cooldown_applies(replace(value, alert_type=AlertType.DEVICE_RECOVERED,
+            event_type=DeviceEventType.DEVICE_RECOVERED, severity=Severity.INFO)))
+        for changes in ({'mac_address': None}, {'mac_address': 'invalid'}, {'severity': Severity.CRITICAL},
+            {'alert_type': AlertType.UNKNOWN_DEVICE}, {'event_type': DeviceEventType.DEVICE_DISCOVERED},
+            {'alert_type': AlertType.DEVICE_RECOVERED}):
+            self.assertFalse(presence_cooldown_applies(replace(value, **changes)))

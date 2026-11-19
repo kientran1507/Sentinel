@@ -15,7 +15,7 @@ USAGE = {
     "admissions": "Use /admissions [--limit 1-3] [--status accepted|rejected|all] [--reason severity|capacity|destination-rate|group-rate] [--destination label] [--before cursor].",
 }
 REASONS = {"severity": "Below the configured severity minimum", "capacity": "Outstanding queue capacity reached",
-           "destination-rate": "Destination admission budget reached", "group-rate": "Repeated-alert budget reached"}
+           "destination-rate": "Destination admission budget reached", "group-rate": "Repeated-alert budget or device reconnect cooldown reached"}
 
 
 def _admission(value):

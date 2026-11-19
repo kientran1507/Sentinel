@@ -40,6 +40,13 @@ budgets, with durable rejection reasons. They do not rewrite alerts, resolve
 findings or throttle HTTP attempts. No admission policy is connected to the
 running immediate sender.
 
+The owner-selected [device reconnect policy](../development/milestone-4-presence-cooldown.md)
+adds an optional ten-minute rolling limit to ordinary offline/recovery admissions
+for each MAC-identified device. The first offline and recovery are eligible
+independently; repeats are suppressed while their original alerts remain in
+history. Other devices and non-connection alerts retain existing admission rules.
+This development policy is not enabled in the running sender.
+
 ```text
 sentinel notification test --provider discord
 sentinel notification test --provider telegram

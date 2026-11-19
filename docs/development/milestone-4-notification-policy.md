@@ -133,6 +133,11 @@ survive upgrades; failed migration rolls back. New initialization upgrades only
 disposable test databases here. Production needs its own backup, stopped-writer
 upgrade and compatibility review; older code rejects newer schemas.
 
+The follow-up [presence cooldown](milestone-4-presence-cooldown.md) adds an
+opt-in rolling per-device offline/recovery limit, disabled in default/legacy
+profiles. It uses accepted admission metadata, preserves original alerts and
+retains the existing fixed-window budgets.
+
 Active queue capacity is not a disk/history limit. Distinct rejection records,
 terminal jobs and delivery history can continue to grow. No deletion, pruning or
 automatic retention is introduced. Retention must preserve replay decisions and

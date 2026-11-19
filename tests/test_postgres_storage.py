@@ -34,12 +34,13 @@ from tests.test_delivery_commands import DeliveryCommandsContract
 from tests.test_outbox import OutboxContract
 from tests.test_admission import AdmissionContract
 from tests.test_outbox_inspection import OutboxInspectionContract, OutboxInspectionCommandsContract
+from tests.test_presence_cooldown import PresenceCooldownContract
 
 
 TEST_DATABASE_URL = os.getenv("SENTINEL_TEST_DATABASE_URL")
 
 
-class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, unittest.TestCase):
+class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, PresenceCooldownContract, unittest.TestCase):
     def setUp(self):
         if not TEST_DATABASE_URL:
             self.skipTest("SENTINEL_TEST_DATABASE_URL is not configured")
@@ -705,3 +706,28 @@ class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepository
         self.assertIsNone(self.admin.execute("SELECT to_regclass(%s)", (self.schema + ".idx_outbox_scope_created",)).fetchone()[0])
         self.storage.initialize()
         self.assertEqual(OutboxRepository(self.storage).get(original.job.job_id, network_scope="lab"), original.job)
+
+    def previous_presence_schema(self):
+        original = self.presence_admit('preserved')
+        with self.storage.transaction() as connection:
+            connection.execute('DROP INDEX idx_admissions_group_time')
+            connection.execute('UPDATE storage_metadata SET schema_version=11')
+        self.storage.close()
+        return original
+
+    def test_presence_index_upgrade_preserves_original_job_and_decision(self):
+        original = self.previous_presence_schema(); self.storage.initialize()
+        repository = self.presence_repository()
+        self.assertEqual(repository.get(original.job.job_id, network_scope='lab'), original.job)
+        self.assertEqual(repository.get_admission(original.job.job_id, network_scope='lab'), original.decision)
+
+    def test_presence_failed_index_upgrade_rolls_back_and_recovers(self):
+        original = self.previous_presence_schema()
+        broken = Migration(12, 'failed presence index upgrade', MIGRATIONS[11].statements + ('INVALID SQL',))
+        with patch('services.storage.migrations.MIGRATIONS', MIGRATIONS[:11] + (broken,)):
+            with self.assertRaises(StorageInitializationError):
+                self.storage.initialize()
+        self.assertEqual(self.admin.execute(f'SELECT schema_version FROM {self.schema}.storage_metadata').fetchone()[0], 11)
+        self.assertIsNone(self.admin.execute('SELECT to_regclass(%s)', (self.schema + '.idx_admissions_group_time',)).fetchone()[0])
+        self.storage.initialize()
+        self.assertEqual(self.presence_repository().get(original.job.job_id, network_scope='lab'), original.job)

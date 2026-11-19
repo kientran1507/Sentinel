@@ -6,10 +6,11 @@ import re
 from dataclasses import dataclass, fields
 from datetime import datetime, timedelta, timezone
 
-from services.alerting.engine import Severity
+from services.alerting.engine import AlertType, Severity
 from services.alerting.delivery import alert_identity
 from services.alerting.outbox import NotificationSnapshot, OutboxJob, destination_label, job_identity
 from services.detection.models import aware_utc, required_text
+from services.discovery.models import DeviceEventType
 
 
 SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.CRITICAL: 2}
@@ -27,6 +28,7 @@ class AdmissionPolicy:
     max_per_window: int = 100
     max_per_group: int = 10
     window_seconds: int = 60
+    presence_cooldown_seconds: int = 0
 
     def __post_init__(self):
         object.__setattr__(self, "minimum_severity", Severity(self.minimum_severity))
@@ -36,6 +38,8 @@ class AdmissionPolicy:
                 raise ValueError("invalid admission policy bound")
         if self.max_per_group > self.max_per_window:
             raise ValueError("group limit cannot exceed destination limit")
+        if type(self.presence_cooldown_seconds) is not int or not 0 <= self.presence_cooldown_seconds <= 3600:
+            raise ValueError("invalid device presence cooldown")
 
     def to_dict(self):
         return {**{field.name: getattr(self, field.name) for field in fields(self)},
@@ -43,7 +47,8 @@ class AdmissionPolicy:
 
     @classmethod
     def from_dict(cls, value):
-        if not isinstance(value, dict) or set(value) != {field.name for field in fields(cls)}:
+        names = {field.name for field in fields(cls)}
+        if not isinstance(value, dict) or set(value) not in (names, names - {"presence_cooldown_seconds"}):
             raise ValueError("invalid admission policy fields")
         return cls(**value)
 
@@ -64,13 +69,26 @@ def fixed_window(timestamp, seconds):
         raise ValueError("admission window exceeds supported dates") from exc
 
 
+def _canonical_mac(snapshot):
+    mac = (snapshot.mac_address or "").lower().replace(":", "").replace("-", "")
+    return mac if re.fullmatch(r"[0-9a-f]{12}", mac) else None
+
+
+def presence_cooldown_applies(snapshot):
+    """Only ordinary offline/recovery pairs with a stable device identity."""
+    return _canonical_mac(snapshot) is not None and (snapshot.alert_type, snapshot.event_type, snapshot.severity) in {
+        (AlertType.DEVICE_OFFLINE, DeviceEventType.DEVICE_OFFLINE, Severity.WARNING),
+        (AlertType.DEVICE_RECOVERED, DeviceEventType.DEVICE_RECOVERED, Severity.INFO),
+    }
+
+
 def group_key(network_scope, destination, snapshot):
     required_text(network_scope, "network_scope")
     destination_label(destination)
     if not isinstance(snapshot, NotificationSnapshot):
         raise ValueError("grouping requires a notification snapshot")
-    mac = (snapshot.mac_address or "").lower().replace(":", "").replace("-", "")
-    if re.fullmatch(r"[0-9a-f]{12}", mac):
+    mac = _canonical_mac(snapshot)
+    if mac is not None:
         identity = "mac:" + mac
     else:
         try:
