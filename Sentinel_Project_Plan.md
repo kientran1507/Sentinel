@@ -118,7 +118,8 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md).
 - [x] Implement safe operator queue inspection; [847 tests passed, including 280 PostgreSQL cases, with no skips](docs/development/milestone-4-outbox-inspection.md).
 - [x] Implement the owner-selected per-device [offline/recovery cooldown](docs/development/milestone-4-presence-cooldown.md); 871 tests passed, including 291 PostgreSQL cases, with no skips.
-- [ ] Define dispatch cadence/provider throttling before activation.
+- [x] Implement explicit durable [destination dispatch cadence](docs/development/milestone-4-dispatch-cadence.md); 900 tests passed, including 305 PostgreSQL cases, with no skips.
+- [ ] Define shared-provider-account throttling and rate-limit response handling before activation.
 - [ ] Validate rollout, recovery and compatibility before any production migration.
 
 ## Milestone 5: API and Dashboard

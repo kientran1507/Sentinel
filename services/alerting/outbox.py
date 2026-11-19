@@ -155,6 +155,15 @@ class OutboxStatus(str, Enum):
 
 
 @dataclass(frozen=True)
+class DispatchCadence:
+    minimum_interval_seconds: int = 10
+
+    def __post_init__(self):
+        if type(self.minimum_interval_seconds) is not int or not 1 <= self.minimum_interval_seconds <= 3600:
+            raise ValueError("invalid dispatch interval")
+
+
+@dataclass(frozen=True)
 class OutboxJob:
     network_scope: str
     destination: str

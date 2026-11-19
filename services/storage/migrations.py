@@ -186,6 +186,17 @@ PRESENCE_COOLDOWN_STATEMENTS = (
 )
 
 
+DISPATCH_CADENCE_STATEMENTS = (
+    """CREATE TABLE IF NOT EXISTS notification_dispatch_cadence (
+        network_scope TEXT NOT NULL, destination TEXT NOT NULL, provider TEXT NOT NULL,
+        minimum_interval_seconds INTEGER NOT NULL CHECK (minimum_interval_seconds BETWEEN 1 AND 3600),
+        configured_at TEXT NOT NULL, last_started_at TEXT, next_attempt_at TEXT NOT NULL,
+        PRIMARY KEY (network_scope, destination),
+        FOREIGN KEY (network_scope, destination) REFERENCES notification_admission_policies(network_scope, destination)
+    )""",
+)
+
+
 MIGRATIONS = (
     Migration(
         1,
@@ -258,6 +269,7 @@ MIGRATIONS = (
     Migration(10, "scoped notification admission policy", ADMISSION_STATEMENTS),
     Migration(11, "notification inspection pagination indexes", OUTBOX_INSPECTION_STATEMENTS),
     Migration(12, "device presence cooldown lookup index", PRESENCE_COOLDOWN_STATEMENTS),
+    Migration(13, "durable notification dispatch cadence", DISPATCH_CADENCE_STATEMENTS),
 )
 
 

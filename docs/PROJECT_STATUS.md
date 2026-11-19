@@ -61,10 +61,19 @@ The owner-selected [device reconnect cooldown](development/milestone-4-presence-
 adds an opt-in ten-minute rolling limit per device and offline/recovery transition,
 with durable suppression decisions and preserved alert history. Other devices and
 non-connection alerts keep their existing admission behavior. PostgreSQL 12 /
-SQLite 16 add one lookup index. The latest isolated regression passed all
+SQLite 16 add one lookup index. Its isolated regression passed all
 **871 tests**, including **291 PostgreSQL cases**, with no skips, errors or
 failures and successful cleanup. The running sender and production configuration
 remain unchanged.
+
+The [dispatch pacing slice](development/milestone-4-dispatch-cadence.md) adds
+explicit persistent destination send intervals, atomic claim reservations and
+one in-flight job per configured destination. PostgreSQL 13 / SQLite 17 add an
+initially empty cadence table; no policy is enabled automatically. The latest
+isolated regression passed all **900 tests**, including **305 PostgreSQL cases**,
+with no skips, errors or failures and successful cleanup. Shared-account provider
+throttling, real binding/error classification and runtime activation remain
+unfinished.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.

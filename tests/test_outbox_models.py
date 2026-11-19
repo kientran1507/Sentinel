@@ -6,7 +6,7 @@ from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timedelta, timezone
 
 from services.alerting.engine import Alert, AlertType, Severity
-from services.alerting.outbox import NotificationSnapshot, OutboxCursor, OutboxJob, RetryPolicy
+from services.alerting.outbox import DispatchCadence, NotificationSnapshot, OutboxCursor, OutboxJob, RetryPolicy
 from services.discovery.models import DeviceEvent, DeviceEventType
 
 NOW = datetime(2026, 11, 18, tzinfo=timezone.utc)
@@ -90,3 +90,11 @@ class TestOutboxModels(unittest.TestCase):
                         {"updated_at": NOW - timedelta(seconds=1)}, {"lease_expires_at": NOW}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.job(**changes)
+
+    def test_dispatch_cadence_has_bounded_immutable_explicit_interval(self):
+        self.assertEqual(DispatchCadence().minimum_interval_seconds, 10)
+        self.assertEqual(DispatchCadence(3600).minimum_interval_seconds, 3600)
+        for invalid in (True, 0, -1, 3601, 1.5, '10', None):
+            with self.subTest(value=invalid), self.assertRaises(ValueError):DispatchCadence(invalid)
+        value = DispatchCadence()
+        with self.assertRaises(FrozenInstanceError):value.minimum_interval_seconds = 1

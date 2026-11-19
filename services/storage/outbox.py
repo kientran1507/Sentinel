@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from services.alerting.delivery import DeliveryAttempt, alert_identity, attempt_identity, provider_name
 from services.alerting.admission import ADMISSION_REASONS, AdmissionDecision, AdmissionPolicy, AdmissionResult, digest, fixed_window, group_key, presence_cooldown_applies
-from services.alerting.outbox import NotificationSnapshot, OutboxCursor, OutboxJob, OutboxStatus, RetryPolicy, destination_label, job_identity
+from services.alerting.outbox import DispatchCadence, NotificationSnapshot, OutboxCursor, OutboxJob, OutboxStatus, RetryPolicy, destination_label, job_identity
 from services.detection.models import aware_utc, required_text
 from .base import StorageError
 from .deliveries import DeliveryRepository
@@ -335,6 +335,68 @@ class OutboxRepository:
                 "ORDER BY next_attempt_at, job_id LIMIT ?", (network_scope, _time(now), limit)).fetchall()
         return [self._from_row(row) for row in rows]
 
+    @staticmethod
+    def _cadence_metadata(row):
+        destination_label(row["destination"])
+        provider_name(row["provider"])
+        policy = DispatchCadence(row["minimum_interval_seconds"])
+        times = {name: aware_utc(datetime.fromisoformat(row[name]), name) if row[name] else None
+                 for name in ("configured_at", "last_started_at", "next_attempt_at")}
+        if times["configured_at"] is None or times["next_attempt_at"] is None or times["next_attempt_at"] < times["configured_at"]:
+            raise ValueError("invalid dispatch cadence times")
+        if times["last_started_at"] is not None and times["next_attempt_at"] < times["last_started_at"] + timedelta(seconds=policy.minimum_interval_seconds):
+            raise ValueError("invalid next dispatch slot")
+        return {"destination": row["destination"], "provider": row["provider"],
+                "minimum_interval_seconds": policy.minimum_interval_seconds,
+                **{name: value.isoformat() if value else None for name, value in times.items()}}
+
+    def get_cadence(self, *, network_scope, destination):
+        required_text(network_scope, "network_scope")
+        destination_label(destination)
+        with self.storage.transaction() as connection:
+            row = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
+                                     (network_scope, destination)).fetchone()
+        return self._cadence_metadata(row) if row else None
+
+    def configure_cadence(self, *, network_scope, destination, provider, policy, now):
+        """Explicit development operation; no policy is configured on construction."""
+        required_text(network_scope, "network_scope")
+        destination_label(destination)
+        provider_name(provider)
+        if not isinstance(policy, DispatchCadence):
+            raise ValueError("cadence requires a validated policy")
+        now = aware_utc(now, "configuration time")
+        with self.storage.transaction() as connection:
+            connection.execute("UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?",
+                               (network_scope, destination))
+            admission = connection.execute("SELECT provider FROM notification_admission_policies WHERE network_scope=? AND destination=?",
+                                           (network_scope, destination)).fetchone()
+            if admission is None or admission["provider"] != provider:
+                raise OutboxConflictError("cadence requires a matching admitted destination")
+            row = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
+                                     (network_scope, destination)).fetchone()
+            if row is not None:
+                state = self._cadence_metadata(row)
+                if state["provider"] != provider or state["minimum_interval_seconds"] != policy.minimum_interval_seconds:
+                    raise OutboxConflictError("destination cadence changed; use a new destination version")
+                return state
+            latest = connection.execute("SELECT MAX(ledger.started_at) AS latest FROM notification_outbox AS job "
+                "JOIN notification_outbox_attempts AS link ON link.job_id=job.job_id "
+                "JOIN notification_deliveries AS ledger ON ledger.attempt_id=link.attempt_id "
+                "AND ledger.network_scope=job.network_scope AND ledger.alert_id=job.alert_id AND ledger.provider=job.provider "
+                "WHERE job.network_scope=? AND job.destination=?", (network_scope, destination)).fetchone()["latest"]
+            last = aware_utc(datetime.fromisoformat(latest), "previous dispatch") if latest else None
+            if last is not None and now < last:
+                raise ValueError("configuration predates previous dispatch")
+            next_at = max(now, last + timedelta(seconds=policy.minimum_interval_seconds)) if last else now
+            connection.execute("INSERT INTO notification_dispatch_cadence "
+                "(network_scope, destination, provider, minimum_interval_seconds, configured_at, last_started_at, next_attempt_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (network_scope, destination, provider, policy.minimum_interval_seconds, _time(now), _time(last), _time(next_at)))
+            row = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
+                                     (network_scope, destination)).fetchone()
+            return self._cadence_metadata(row)
+
     def claim(self, job_id, *, network_scope, now, lease_seconds=60):
         _scope(job_id, network_scope)
         now = aware_utc(now, "now")
@@ -342,9 +404,29 @@ class OutboxRepository:
             raise ValueError("invalid dispatch lease")
         expires = now + timedelta(seconds=lease_seconds)
         with self.storage.transaction() as connection:
+            header = connection.execute("SELECT destination FROM notification_outbox WHERE job_id=? AND network_scope=?",
+                                        (job_id, network_scope)).fetchone()
+            if header is None:
+                return None
+            # Configure/admit/claim all take this destination lock before any job lock.
+            connection.execute("UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?",
+                               (network_scope, header["destination"]))
+            cadence = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
+                                         (network_scope, header["destination"])).fetchone()
             saved = self._locked(connection, job_id, network_scope)
             if saved is None or saved.status not in {OutboxStatus.QUEUED, OutboxStatus.RETRY_WAIT} or saved.next_attempt_at > now:
                 return None
+            if cadence is not None:
+                state = self._cadence_metadata(cadence)
+                if state["provider"] != saved.provider:
+                    raise OutboxConflictError("dispatch cadence provider mismatch")
+                if now < datetime.fromisoformat(state["next_attempt_at"]):
+                    return None
+                active = connection.execute("SELECT job_id FROM notification_outbox WHERE network_scope=? AND destination=? "
+                    "AND status='in_flight' LIMIT 1", (network_scope, saved.destination)).fetchone()
+                if active is not None:
+                    return None
+                next_at = now + timedelta(seconds=state["minimum_interval_seconds"])
             value = replace(saved, status=OutboxStatus.IN_FLIGHT, updated_at=now, next_attempt_at=None,
                             active_attempt_id="delivery:v1:" + uuid4().hex, lease_expires_at=expires,
                             attempt_count=saved.attempt_count + 1)
@@ -352,6 +434,9 @@ class OutboxRepository:
                                        value.snapshot.alert_id, value.provider, now))
             connection.execute("INSERT INTO notification_outbox_attempts (job_id, attempt_no, attempt_id) VALUES (?, ?, ?)",
                                (job_id, value.attempt_count, value.active_attempt_id))
+            if cadence is not None:
+                connection.execute("UPDATE notification_dispatch_cadence SET last_started_at=?, next_attempt_at=? "
+                                   "WHERE network_scope=? AND destination=?", (_time(now), _time(next_at), network_scope, saved.destination))
             return self._write(connection, value)
 
     def complete(self, job_id, attempt_id, *, network_scope, outcome, now):

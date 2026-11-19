@@ -153,6 +153,11 @@ through both. Then validate disposable PostgreSQL contracts and review productio
 rollout. No live notification test, credentials, bot startup, scheduler activation
 or production migration is authorized or performed by these offline tests.
 
+The subsequent [dispatch cadence slice](milestone-4-dispatch-cadence.md) adds
+explicit durable per-destination pacing enforced by public claims. Failed claims
+now report `not-claimable`, including due/terminal state, busy destination and
+pacing. No sender or scheduler is activated.
+
 Subsequent development implements the [admission-control contract](milestone-4-notification-policy.md)
 for all public enqueue paths. The earlier 530-test result above remains the
 historical outbox checkpoint; the current admission slice has its own frozen

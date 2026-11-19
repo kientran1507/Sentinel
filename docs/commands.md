@@ -170,7 +170,10 @@ configured scope; missing/out-of-scope job IDs are indistinguishable.
 Views contain job IDs, destinations, states, timing, attempt budgets/history and
 admission reasons. Message snapshots, device details and admission hashes are
 omitted. Rejected admissions have no queued job. Missing audit metadata is
-labelled unavailable. `sent` is provider-call completion, not human receipt;
+labelled unavailable. Job detail also shows an explicitly configured dispatch
+interval and destination next-eligible reservation time, or says pacing is not
+configured; an in-flight job can still block that slot. `sent` is provider-call
+completion, not human receipt;
 `uncertain` means external acceptance is unknown. Inspection does not expire
 claims, retry messages or otherwise change state.
 

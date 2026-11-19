@@ -66,6 +66,11 @@ reads and is not a single consistent snapshot during concurrent dispatch. If a
 read fails, the command discards partial data and returns a generic error. Logs
 contain operation and exception class, not driver diagnostics or payloads.
 
+The follow-up [dispatch cadence slice](milestone-4-dispatch-cadence.md) adds
+interval and next-eligible destination slot metadata to job detail, or explicitly
+labels pacing unconfigured. The earliest slot is not a delivery promise and
+in-flight work can still block it. Reads do not configure or consume a slot.
+
 No inspection command admits, claims, expires, retries, cancels, completes or
 sends a job. Constructing the runtime outbox repository has no database write or
 worker side effect. The existing immediate notification path remains separate;

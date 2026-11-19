@@ -47,6 +47,12 @@ independently; repeats are suppressed while their original alerts remain in
 history. Other devices and non-connection alerts retain existing admission rules.
 This development policy is not enabled in the running sender.
 
+Separate [destination dispatch pacing](../development/milestone-4-dispatch-cadence.md)
+limits claim reservations for already admitted jobs. Its development policy uses
+a ten-second interval and one in-flight claim per configured logical destination,
+including across independent workers and restarts. This is not a shared-account
+provider API quota. No cadence profile, sender or scheduler is activated.
+
 ```text
 sentinel notification test --provider discord
 sentinel notification test --provider telegram

@@ -206,6 +206,7 @@ class OutboxInspectionCommandsContract:
     def test_outbox_commands_failures_discard_partial_metadata_and_driver_diagnostics(self):
         handler = self.inspection_handler(); job = self.inspection_seed().job
         for method, text in (("query_metadata", '/outbox'), ("admission_decisions", '/admissions'),
+                             ("get_cadence", '/outbox-job ' + job.job_id),
                              ("inspect_attempts", '/outbox-job ' + job.job_id), ("get_admission", '/outbox-job ' + job.job_id)):
             with patch.object(handler.outbox_repository, method, side_effect=RuntimeError("private-db-row")):
                 with self.assertLogs("services.commands.outbox", level="ERROR") as logs:

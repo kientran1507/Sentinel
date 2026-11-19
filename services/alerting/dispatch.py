@@ -47,7 +47,7 @@ class OutboxDispatcher:
             return DispatchResult(job, False, "unconfigured-destination")
         claimed = self.repository.claim(job_id, network_scope=self.scope, now=self.clock(), lease_seconds=self.lease_seconds)
         if claimed is None:
-            return DispatchResult(self.repository.get(job_id, network_scope=self.scope), False, "not-due-or-terminal")
+            return DispatchResult(self.repository.get(job_id, network_scope=self.scope), False, "not-claimable")
         # No database transaction is held during this single provider invocation.
         try:
             provider.send(claimed.snapshot.to_alert())

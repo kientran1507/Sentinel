@@ -77,6 +77,12 @@ history. Its isolated regression passed all 871 tests, including 291 PostgreSQL
 cases, with no skips and successful cleanup. PostgreSQL 12 / SQLite 16 add one
 lookup index; the running notification policy is unchanged.
 
+The [dispatch pacing slice](milestone-4-dispatch-cadence.md) adds opt-in persistent
+per-destination intervals and shared atomic claim slots. PostgreSQL 13 / SQLite 17
+add an empty cadence table. Its isolated regression passed all 900 tests,
+including 305 PostgreSQL cases, with no skips and successful cleanup. No sender
+or scheduler is activated. Shared-account provider throttling is separate work.
+
 Before production reliance, separately validate backup/restore, upgrades with
 stopped writers, platform delivery, real network-partition timeouts, retention
 and deployment hardening. Activating durable retry dispatch and cross-backend

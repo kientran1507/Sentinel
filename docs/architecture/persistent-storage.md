@@ -20,7 +20,7 @@ Each storage instance owns one connection and a lock that serializes transaction
 
 PostgreSQL inventory transactions additionally lock the asset and address tables before identity lookup to serialize independent writers. Ordinary reads remain available. An existing nonzero lock timeout is honored; otherwise a transaction-local five-second timeout bounds contention waits. A timeout rolls back the operation without automatic retry. This favors correctness over write throughput for the current low-volume monitor; see [concurrency details](asset-identity.md#concurrent-postgresql-writers).
 
-SQLite development code initializes tables and additive column checks in a transaction and records schema version 16. Inventory writes use `BEGIN IMMEDIATE` to lock before identity lookup across connections. PostgreSQL development code applies migration 12 through the existing versioned migration path. These Milestone 4 changes have not been applied to production; backend version numbers track separate histories. [Migrations](../../services/storage/migrations.py)
+SQLite development code initializes tables and additive column checks in a transaction and records schema version 17. Inventory writes use `BEGIN IMMEDIATE` to lock before identity lookup across connections. PostgreSQL development code applies migration 13 through the existing versioned migration path. These Milestone 4 changes have not been applied to production; backend version numbers track separate histories. [Migrations](../../services/storage/migrations.py)
 
 The interval upgrade seeds one assignment row from each existing address summary without changing asset IDs or deleting evidence. Initialization applies upgrades atomically; failures preserve the previous schema/version. Take a verified backup before deployment and stop old writers while upgrading; mixed-version writers are not supported. This development task validated upgrades only in disposable databases and did not migrate local/runtime data. Historical intervals already collapsed by older code cannot be reconstructed. Legacy replay keys remain stored; the first version-2 replay may add one evidence row.
 
@@ -98,6 +98,12 @@ PostgreSQL migration 12 / SQLite schema 16 add an accepted-group time index for
 The optional rolling limit reads committed admission metadata; no timer table or
 backfill is needed. Existing profiles decode the absent setting as disabled.
 
+PostgreSQL migration 13 / SQLite schema 17 add a durable dispatch-cadence table,
+initially empty. Explicit configuration and public claims serialize on the
+admission profile before the job; claim, attempt history and next slot commit
+together. No SQL transaction spans the provider call. No destination is paced
+automatically. [Pacing contract](../development/milestone-4-dispatch-cadence.md)
+
 The opt-in discovery sink additionally writes canonical sightings and actual hostname-resolution evidence after attempting inventory persistence. It uses deterministic observation IDs, not a new-asset classification, and never invokes the alert bus. Source batches and each resulting canonical record have independent best-effort writes. See [discovery evidence](security-events.md#discovery-evidence).
 
 Write failures after startup are logged and isolated from monitoring and notifications. Writes are synchronous and may delay a poll. The development send-attempt ledger records provider-call outcomes independently; the separate explicit outbox provides durable dispatch state but is not connected to runtime sending. No automatic runtime retry or human delivery receipt is enabled.
@@ -123,6 +129,10 @@ and rollback without changing existing jobs or decisions.
 The subsequent [presence cooldown run](../development/milestone-4-presence-cooldown.md)
 passed all 871 cases, including 291 PostgreSQL cases, with no skips and successful
 cleanup. It covers the index-only PostgreSQL 12 / SQLite 16 upgrade and rollback.
+The subsequent [dispatch cadence run](../development/milestone-4-dispatch-cadence.md)
+passed all 900 tests, including 305 PostgreSQL cases, with no skips and successful
+cleanup. It covers PostgreSQL 13 / SQLite 17 upgrades and failed-upgrade rollback
+without enabling pacing for existing destinations.
 
 The [acceptance matrix](../development/milestone-1-acceptance.md) records test coverage and results. PostgreSQL tests verify migration/rollback, reconciliation, history, command fallback, and recovery after terminating only test-owned sessions. PostgreSQL extracts alert snapshot IPs with a JSONB expression; SQLite uses `json_extract`.
 

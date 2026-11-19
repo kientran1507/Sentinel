@@ -35,12 +35,13 @@ from tests.test_outbox import OutboxContract
 from tests.test_admission import AdmissionContract
 from tests.test_outbox_inspection import OutboxInspectionContract, OutboxInspectionCommandsContract
 from tests.test_presence_cooldown import PresenceCooldownContract
+from tests.test_dispatch_cadence import DispatchCadenceContract
 
 
 TEST_DATABASE_URL = os.getenv("SENTINEL_TEST_DATABASE_URL")
 
 
-class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, PresenceCooldownContract, unittest.TestCase):
+class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepositoryContract, SecurityEventIngestionContract, DiscoveryEventIngestionContract, RouterEventIngestionContract, CollectorHealthIngestionContract, DetectionRepositoryContract, DetectionIngestionContract, FindingsCommandContract, ActivityDetectionContract, HostTelemetryContract, HostMonitorContract, AcknowledgementRepositoryContract, IncidentRepositoryContract, IncidentCommandsContract, DeliveryRepositoryContract, DeliveryCommandsContract, OutboxContract, AdmissionContract, OutboxInspectionContract, OutboxInspectionCommandsContract, PresenceCooldownContract, DispatchCadenceContract, unittest.TestCase):
     def setUp(self):
         if not TEST_DATABASE_URL:
             self.skipTest("SENTINEL_TEST_DATABASE_URL is not configured")
@@ -653,6 +654,7 @@ class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepository
         repository = self.admission_repository()
         job = self.admit_alert(repository).job
         with self.storage.transaction() as connection:
+            connection.execute("DROP TABLE notification_dispatch_cadence")
             connection.execute("DROP TABLE notification_admissions")
             connection.execute("DROP TABLE notification_admission_policies")
             connection.execute("UPDATE storage_metadata SET schema_version=9")
@@ -731,3 +733,24 @@ class TestPostgreSQLStorage(InventoryAcceptanceContract, SecurityEventRepository
         self.assertIsNone(self.admin.execute('SELECT to_regclass(%s)', (self.schema + '.idx_admissions_group_time',)).fetchone()[0])
         self.storage.initialize()
         self.assertEqual(self.presence_repository().get(original.job.job_id, network_scope='lab'), original.job)
+
+    def previous_cadence_schema(self):
+        job = self.cadence_job()
+        with self.storage.transaction() as connection:
+            connection.execute('DROP TABLE notification_dispatch_cadence')
+            connection.execute('UPDATE storage_metadata SET schema_version=12')
+        self.storage.close(); return job
+
+    def test_cadence_upgrade_preserves_jobs_without_configuring_policy(self):
+        job = self.previous_cadence_schema(); self.storage.initialize(); repo = self.cadence_repository()
+        self.assertEqual(repo.get(job.job_id, network_scope='lab'), job)
+        self.assertIsNone(repo.get_cadence(network_scope='lab', destination='telegram-ops-v1'))
+
+    def test_cadence_failed_upgrade_rolls_back_version_and_recovers(self):
+        job = self.previous_cadence_schema()
+        broken = Migration(13, 'failed cadence upgrade', MIGRATIONS[12].statements + ('INVALID SQL',))
+        with patch('services.storage.migrations.MIGRATIONS', MIGRATIONS[:12] + (broken,)):
+            with self.assertRaises(StorageInitializationError):self.storage.initialize()
+        self.assertEqual(self.admin.execute(f'SELECT schema_version FROM {self.schema}.storage_metadata').fetchone()[0], 12)
+        self.assertIsNone(self.admin.execute('SELECT to_regclass(%s)', (self.schema + '.notification_dispatch_cadence',)).fetchone()[0])
+        self.storage.initialize(); self.assertEqual(self.cadence_repository().get(job.job_id, network_scope='lab'), job)
