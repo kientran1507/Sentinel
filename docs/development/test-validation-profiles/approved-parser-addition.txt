@@ -1,0 +1,1 @@
+tests.test_host_json_isolation.TestHostJSONIsolation.test_deep_invalid_record_is_rejected_without_discarding_valid_batch

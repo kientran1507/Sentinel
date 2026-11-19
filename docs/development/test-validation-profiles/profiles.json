@@ -5,15 +5,37 @@
   "new_additive_methods": 7,
   "fast_feedback": {
     "count": 356,
-    "separately_executed": false,
-    "replaces_comprehensive_validation": false
+    "separately_executed": true,
+    "replaces_comprehensive_validation": false,
+    "passed": 356,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "elapsed_with_import_seconds": 10.384749,
+    "result_sha256": "32472da9162cba147e05202cbe2b639bee849ba2e07a186568acb93a46b840f8"
   },
   "sqlite_complete": {
     "count": 648,
-    "separately_executed": false,
-    "postgresql_equivalence_claimed": false
+    "separately_executed": true,
+    "postgresql_equivalence_claimed": false,
+    "passed": 648,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "elapsed_with_import_seconds": 16.569295,
+    "result_sha256": "de040318598c1895df6e8bf2049cf85838bf4562a0dc1fb94328086f9e3569c6"
   },
   "postgresql_cases_outside_both_profiles": 332,
   "baseline_non_postgresql_method_sum_seconds": 10.752937840999998,
-  "baseline_method_sum_is_not_profile_wall_time": true
+  "baseline_method_sum_is_not_profile_wall_time": true,
+  "scope": "Owner-measured 980-case checkpoint, before the approved parser source correction",
+  "guarded_cleanup_passed": true,
+  "current_development_candidate": {
+    "runnable_cases": 981,
+    "approved_parser_regression_added": true,
+    "full_regression_passed": false,
+    "fast_feedback_with_addition": 357,
+    "sqlite_complete_with_addition": 649,
+    "enlarged_profile_timings_measured": false
+  }
 }

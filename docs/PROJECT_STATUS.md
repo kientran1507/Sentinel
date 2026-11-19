@@ -112,11 +112,18 @@ errors/failures/skips and successful cleanup. It explicitly records the fixed-wi
 boundary limitation and supplies no population accuracy or live-service guarantee.
 
 The continuing [reliability review](development/integration-reliability-observations.md)
-records bounded unchanged-source observations, explicit unresolved transaction/parser
-contracts and positive historical migration evidence. Proposed fixes remain subject
-to the audit's owner decisions. [Validation profiles](development/test-validation-profiles.md)
-retain all tests and separate quick feedback from cross-backend acceptance; their
-standalone measurements remain pending. No runtime or CI behavior was changed.
+records malformed-input, transaction and admission limits plus positive historical
+migration evidence. Owner execution confirmed the interruption gap on both actual
+SQLite and PostgreSQL; that fix remains unapproved. The
+[measured profiles](development/test-validation-profiles.md) passed 356 cases in
+10.38 seconds and 648 in 16.57 seconds, with zero errors/failures/skips and
+successful cleanup. These are single-run import-inclusive timings.
+
+The owner-approved one-line per-record RecursionError parser fix and one new
+regression now pass locally. The candidate is 981 cases (332 PostgreSQL); full
+isolated regression remains pending. No original test, other production module,
+CI or deployed runtime was changed. No source correction for the remaining
+transaction, Unicode/grouping or admission-clock gaps is implied.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.

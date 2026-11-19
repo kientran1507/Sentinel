@@ -1,0 +1,16 @@
+{
+  "owner_approved": true,
+  "approval_scope": "one existing per-record catch tuple plus one new parser regression; local branch only",
+  "approval_date": "2026-11-19",
+  "source_applied": true,
+  "source_sha256_before": "f767c1546227b86ad4459ca870f066632a04b80422e8e862e3cc0eb2ab8f91c9",
+  "source_sha256_after": "33da583a92d3946ca37e08a0fcf23b23dbdab5495d496a6477b18cbcf5f5533d",
+  "new_test": "tests.test_host_json_isolation.TestHostJSONIsolation.test_deep_invalid_record_is_rejected_without_discarding_valid_batch",
+  "test_sha256": "12f26aae2f57b9398516399de3ad631dc0c365689412fee517e08c53496550eb",
+  "local_unit_methods": 1,
+  "local_subcases": 3,
+  "local_unit_exit": 0,
+  "full_981_case_regression_passed": false,
+  "deployed": false,
+  "other_source_fixes_authorized": false
+}

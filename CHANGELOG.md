@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Applied the owner-approved per-record host JSON RecursionError isolation fix,
+  retaining valid records around a malformed line. The new parser regression
+  passes locally; the 981-case cross-backend regression remains pending.
+- Recorded measured 356/648-case feedback profiles (10.38/16.57 seconds) and
+  actual SQLite/PostgreSQL interruption observations with successful fixture
+  cleanup; transaction correction remains a separate owner decision.
+
 - Audited all 973 baseline tests and 704 integration executions; added six focused regressions for durable shutdown/replay, real sender/transport/outbox composition and owned-child cleanup. Isolated validation passed 979 tests with no production-code or existing-test changes; detection-to-notification forwarding remains outside the implemented pipeline.
 
 - Added explicit pinned Discord/Telegram queue adapters with pre-send identity checks, bounded no-redirect HTTPS, conservative send outcomes and durable shared rate-limit waits/blocks. PostgreSQL 14 / SQLite 18 add empty pin/limit tables; isolated regression passed all 973 tests (332 PostgreSQL), with no skips and successful cleanup; production remains unchanged.

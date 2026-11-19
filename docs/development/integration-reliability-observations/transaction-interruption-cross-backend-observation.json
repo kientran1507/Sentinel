@@ -1,0 +1,79 @@
+{
+  "actual_database_operations": true,
+  "application_source_modified": false,
+  "blocked_network_calls": [],
+  "network": "none",
+  "observation_complete": true,
+  "postgresql_transport": "fixed-owned-lab-unix-socket",
+  "process_crash_or_os_signal_tested": false,
+  "production_touched": false,
+  "real_adapter_imports": true,
+  "results": [
+    {
+      "backend": "sqlite",
+      "exception": "RuntimeError",
+      "following_read_rows": 0,
+      "independent_rows_after_legitimate_write": 1,
+      "independent_rows_after_read_commit": 0,
+      "independent_rows_before_reuse": 0,
+      "interrupted_write_committed_later": false,
+      "transaction_state_after_exception": "IDLE"
+    },
+    {
+      "backend": "sqlite",
+      "exception": "KeyboardInterrupt",
+      "following_read_rows": 1,
+      "independent_rows_after_legitimate_write": 2,
+      "independent_rows_after_read_commit": 1,
+      "independent_rows_before_reuse": 0,
+      "interrupted_write_committed_later": true,
+      "transaction_state_after_exception": "INTRANS"
+    },
+    {
+      "backend": "sqlite",
+      "exception": "SystemExit",
+      "following_read_rows": 1,
+      "independent_rows_after_legitimate_write": 2,
+      "independent_rows_after_read_commit": 1,
+      "independent_rows_before_reuse": 0,
+      "interrupted_write_committed_later": true,
+      "transaction_state_after_exception": "INTRANS"
+    },
+    {
+      "backend": "postgresql",
+      "exception": "RuntimeError",
+      "following_read_rows": 0,
+      "independent_rows_after_legitimate_write": 1,
+      "independent_rows_after_read_commit": 0,
+      "independent_rows_before_reuse": 0,
+      "interrupted_write_committed_later": false,
+      "transaction_state_after_exception": "IDLE"
+    },
+    {
+      "backend": "postgresql",
+      "exception": "KeyboardInterrupt",
+      "following_read_rows": 1,
+      "independent_rows_after_legitimate_write": 2,
+      "independent_rows_after_read_commit": 1,
+      "independent_rows_before_reuse": 0,
+      "interrupted_write_committed_later": true,
+      "transaction_state_after_exception": "INTRANS"
+    },
+    {
+      "backend": "postgresql",
+      "exception": "SystemExit",
+      "following_read_rows": 1,
+      "independent_rows_after_legitimate_write": 2,
+      "independent_rows_after_read_commit": 1,
+      "independent_rows_before_reuse": 0,
+      "interrupted_write_committed_later": true,
+      "transaction_state_after_exception": "INTRANS"
+    }
+  ],
+  "rollback_contract_passed_not_claimed": true,
+  "source_sha256": {
+    "services/storage/postgres.py": "b36b22c743615023fd158055f4a1195aa0289998eb2b39402876cd5845076894",
+    "services/storage/sqlite.py": "d9fb8535d049478a57fc95664d0fbfaaaf2757bf1b40482c5bd8b1d642ff30e0"
+  },
+  "tests_modified": false
+}

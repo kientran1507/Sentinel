@@ -203,7 +203,7 @@ def collect_host(source, *, scope, collector, host_ip=None, ssh_port=22, lookbac
                         ignored += 1
                     else:
                         events.append(event)
-                except (ValueError, TypeError, KeyError, OverflowError):
+                except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
                     rejected += 1
             partial = rejected > 0 or len(lines) > limit
             return HostCollection(source, "partial" if partial else "available", tuple(events), ignored, rejected,

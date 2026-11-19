@@ -5,7 +5,8 @@ the original 973 plus seven additive methods. All 980 passed in the isolated
 SQLite/PostgreSQL regression, including 332 PostgreSQL cases. Existing tests and
 application source were unchanged. See the [follow-up evidence](integration-quality-followup.md).
 
-This document proposes selections; it does not change CI, remove tests or grant
+The two selections below were executed successfully. This document does not
+change CI, remove tests or grant
 permission for live service/provider tests.
 
 ## Recommended use
@@ -38,22 +39,42 @@ times for the proposed selections**. The seven additive methods are also outside
 those historical timings. Do not advertise a six-second or eleven-second job
 from those sums alone.
 
-Both current selector lists are derived from the unchanged baseline inventory
+Both measured selector lists are derived from the unchanged baseline inventory
 and the actual seven additive class/method definitions. Each selector is unique;
 the 356-case selection is a subset of the 648-case selection. Both exclude
 `TestPostgreSQLStorage`. A runner must fail on missing selectors, import errors,
 unexpected count changes or skips rather than silently shrinking the selection.
 The [profile metadata](test-validation-profiles/profiles.json) and SHA-256
-manifest record the proposed checkpoint and counts.
+manifest record the measured checkpoint, results and current one-case addition.
 
-**Separate profile execution remains pending.** A sealed private review at
-`/home/melikecatto/sentinel-acceptance/test-profile-validation-20261119.wqts4fv3`
-is prepared to run each selection in a fresh interpreter/disposable working
-directory and measure imports plus execution. It uses one accepted-image,
-network-disabled container capped at 320 MiB/0.5 CPU and guarded cleanup. Python
-and Bash syntax and eight fake-Docker cleanup cases passed locally; the actual
-profile runs have not been reported as passed. This is not an instruction to run
-the tests against live configuration or a shared database.
+**Owner-measured results on 19 November 2026:**
+
+| Frozen 980-case checkpoint selection | Passed | Errors/failures/skips | Seconds, including imports |
+|---|---:|---|---:|
+| Fast feedback | 356 | 0 / 0 / 0 | 10.384749 |
+| Complete non-PostgreSQL | 648 | 0 / 0 / 0 | 16.569295 |
+
+Both ran in separate fresh interpreters/disposable directories inside one
+accepted-image container, network none, capped at 320 MiB/0.5 CPU. Guarded
+cleanup passed; no production configuration loaded, messages sent or images
+pruned. Each profile recorded one denied import-time socket bind, not a test
+failure or a permitted network operation. These are single-run measurements,
+not a p95 or repeated timing/flake estimate. They exclude Docker startup time.
+
+The [fast result](test-validation-profiles/fast-feedback-measured-result.json)
+and [complete non-PG result](test-validation-profiles/sqlite-complete-measured-result.json)
+retain exact summaries and hashes. The private review is
+`/home/melikecatto/sentinel-acceptance/test-profile-validation-20261119.wqts4fv3`;
+its existing source, selectors and reports are preserved without rerunning.
+
+**Current approved parser correction:** one new pure-parser regression now
+passes locally. It makes the development candidate 981 cases, with 332 unchanged
+PostgreSQL cases; the new full regression is pending. Keep the measured selector
+files above unchanged as checkpoint evidence. Add the one selector in
+[approved-parser-addition.txt](test-validation-profiles/approved-parser-addition.txt)
+when testing the current code: 357 fast-feedback or 649 complete non-PG cases.
+The enlarged selections have not been timed separately, so the 356/648 durations
+are not presented as 357/649 measurements.
 
 ## Scheduled validation and separate operational acceptance
 

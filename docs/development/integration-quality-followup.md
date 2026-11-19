@@ -172,12 +172,48 @@ separate actual parser/SQLite/concurrency and NUL-service false-grouping
 reproductions from source-based recovery
 and response-audience limits. They also record finite subprocess/replay-identity
 checks and positive PostgreSQL-history/actual historical SQLite-upgrade evidence.
-No production fix has been applied. The parser's exact narrow proposal awaits
-an owner decision; other contract changes need their own review. The accepted
+At the original observation checkpoint no production fix was applied. The
+later approved parser correction and returned owner results are recorded below;
+other contract changes still need their own review. The accepted
 suite remains 980 cases, not an inflated count of these extra observations.
 
 [Validation profiles](test-validation-profiles.md) retain every test and recommend
 648 non-PostgreSQL cases as the default quick regression, with a 356-case early
 feedback option and complete cross-backend acceptance for storage changes. Their
-standalone execution/timing is still pending; historical method sums are not
+standalone execution/timing was initially pending; the returned results below
+now measure the original selections; historical method sums are not
 advertised as measured job durations. No CI or deployment configuration changed.
+
+## Owner results and approved parser correction
+
+The owner returned the two-mutant output already retained above; its result hash
+remains `3ea3abfc70807b2cf41e1bd21459399cd2bd32f888567a5115abd029a647d883`.
+It was not rerun, and it does not authorize more mutants.
+
+The two isolated profiles passed with zero errors/failures/skips: **356 in
+10.384749 seconds** and **648 in 16.569295 seconds**, including imports. Guarded
+cleanup passed. [Measured profiles and exact reports](test-validation-profiles.md)
+replace the earlier estimates for that 980-case checkpoint; repeated timing/flake
+statistics and enlarged-profile timings are not claimed.
+
+The actual SQLite/PostgreSQL interruption observer completed all six cases and
+cleanup successfully. On both backends an ordinary RuntimeError rolled back;
+KeyboardInterrupt/SystemExit left a transaction open and a later read context
+committed the interrupted write. [Cross-backend result](integration-reliability-observations/transaction-interruption-cross-backend-observation.json)
+confirms a cleanup gap, not a passed rollback guarantee. A separate transaction
+source correction remains unapproved and unapplied.
+
+The owner explicitly approved the previously reviewed one-line parser correction
+despite the audit's original production-code restriction. The local branch now
+catches RecursionError per SSH JSON record and includes one new pure-parser
+method. That method passed locally, including all three insertion positions and
+exact equality of the five preserved canonical payloads. No original test was
+edited, no other production module changed, and nothing was deployed.
+
+The development candidate is **981 cases**, including the unchanged 332
+PostgreSQL cases. Its full isolated regression is pending. The measured selector
+files stay frozen; adding the new parser selector gives 357 fast-feedback or
+649 complete non-PG cases, whose separate durations have not been measured.
+[Local approval/application result](integration-reliability-observations/approved-parser-local-result.json)
+records source/test hashes and the local exit status. Approval does not cover
+transaction, Unicode policy, admission-clock or notification architecture fixes.

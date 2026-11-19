@@ -37,6 +37,14 @@ actual reproductions from PostgreSQL hypotheses, operational scope and pending
 owner decisions. These findings are not claims that a remote client exploited
 the running system, and they do not change the baseline classification counts.
 
+Owner follow-up now confirms the interruption issue on both actual backends
+and measures the 356/648 profiles at 10.38/16.57 seconds. The explicitly approved
+one-line host parser correction passes its new local test; its 981-case full
+regression is pending. These later results/authorization are recorded in the
+[follow-up](integration-quality-followup.md), not folded into the frozen
+973-case classification or coverage percentage. Other source fixes remain
+outside the approved change.
+
 ### Evidence and limitations
 
 Verified: AST/source inspection of all 419 definitions, recursively resolved test helpers/properties and backend-specific fixtures; review of the affected application implementations; comparison with the existing unchanged source and previously completed timing/coverage artifacts. The earlier measurement recorded three complete normal runs plus one line-traced run, each **973 passed, zero skipped**, and successful guarded cleanup. These are reused measurements, not a claim that this audit reran the suite. The existing **90.62% application executable-line coverage** remains evidence for this unchanged commit, not an end-to-end success rate; an absent feature such as finding-to-alert forwarding has no implementation lines for that metric to uncover.

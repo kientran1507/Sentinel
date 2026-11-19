@@ -1,7 +1,9 @@
 # Bounded reliability observations after the integration audit
 
-Date: 19 November 2026. Application source remains the unchanged audited
-`77c9f91` source; the development branch has additive tests and audit documents.
+Date: 19 November 2026. The original observations used audited
+`77c9f91` application source with additive tests and documents. The owner later
+approved the one-line host JSON correction below; it is now applied locally with
+one passing new regression. Other production modules remain unchanged.
 These are small, controlled observations, **not extra passed suite cases,
 production incidents, load tests or an additional mutation campaign**.
 
@@ -15,8 +17,8 @@ exclude.
 
 | Observation | Evidence level | Interpretation / current state |
 |---|---|---|
-| Deep JSON line discards valid host records | Actual parser reproduction with fixture input | Confirmed isolation defect; exact narrow fix awaits owner approval. No remote trigger or permanent loss proved. |
-| Control-flow interruption leaks into a later commit | Actual SQLite adapter and independent connection | Confirmed for connection reuse on SQLite; PostgreSQL observation pending. Current shutdown closes its storage. |
+| Deep JSON line discards valid host records | Actual parser reproduction with fixture input | Confirmed isolation defect; approved narrow fix passes locally, full regression pending. No remote trigger or permanent loss proved. |
+| Control-flow interruption leaks into a later commit | Actual SQLite and PostgreSQL adapters, independent connections | Confirmed for connection reuse on both backends; correction needs separate approval. Current shutdown closes its storage. |
 | Descendant pipes delay a command timeout | Actual finite Python subprocess family | Deadline/cleanup limit reproduced; behavior of real collection tools not tested. |
 | Rebuilding an alert changes the outbox identity | Actual alert/snapshot/job models | Replay assumption exposed; no duplicate durable job or delivered message demonstrated. |
 | Command actor versus response audience | Source and existing assertion review | Context/privacy policy is not certified; no authorization bypass attempted or proved. |
@@ -52,18 +54,19 @@ valid records; permanent loss is not established. If malformed input recurs or
 the records leave the lookback window, detection can miss available evidence.
 That latter operational consequence is an inference, not an executed incident.
 
-**Proposed correction, awaiting owner approval:** add `RecursionError` to that
-one inner exception tuple. Add one parameterized regression with the bad record
-before, between and after five valid records. Assert `partial/invalid_records`,
-one rejection and exact equality of all five canonical payloads. This tests
-isolation rather than merely asserting an error status. The exact one-line
-patch and new test are staged for review outside the repository at
-`/home/melikecatto/sentinel-acceptance/host-json-isolation-review-20261119.3rpqm0bi`.
-They have not been applied; the audit's production-code restriction still holds.
+**Owner-approved local correction applied:** the exact reviewed patch adds
+`RecursionError` to that one per-record tuple and adds
+[TestHostJSONIsolation.test_deep_invalid_record_is_rejected_without_discarding_valid_batch](../../tests/test_host_json_isolation.py#L11).
+The method passed locally (exit 0), checking bad-line positions before, between
+and after five valid records, one rejection and exact canonical payload equality.
+[Approval/application result](integration-reliability-observations/approved-parser-local-result.json)
+records original/new source hashes and the test hash. No existing test was edited.
+The 981-case full regression remains pending; no deployment/configuration/schema
+change, service restart, live source read or notification is authorized by this fix.
 
-## 2. SQLite control-flow interruption leaves a transaction open
+## 2. Control-flow interruption leaves SQLite and PostgreSQL transactions open
 
-**Verified for SQLite only, with the actual unchanged adapter and sqlite3.**
+**Initial host reproduction: SQLite, with the actual unchanged adapter and sqlite3.**
 A unique temporary database was initialized through `SQLiteStorage`. A dedicated
 probe table was committed before each case. A write then raised one controlled
 exception inside `storage.transaction()`. The caller caught it and reused the
@@ -103,12 +106,21 @@ write. Actual process death, SQLite crash durability and provider interruption
 are different scenarios. The risk is an aborted transaction leaking into a later
 successful operation when the public storage instance is reused.
 
-**PostgreSQL: source-based concern, not a reproduced result.** Its
-[transaction context](../../services/storage/postgres.py#L67) uses the same
-`except Exception` boundary, with additional reconnect handling. A real
-PostgreSQL fixture must verify transaction state, independent visibility,
-subsequent reuse and recovery. SQLite results must not be presented as proof of
-PostgreSQL behavior.
+**PostgreSQL now independently verified:** the owner executed the sealed
+six-case observer using actual SQLite and PostgreSQL adapters with normal
+application imports inside the accepted image. Both backends behaved identically
+for the tested cases: `RuntimeError` rolled back and left IDLE state;
+`KeyboardInterrupt` and `SystemExit` left INTRANS state and their interrupted
+write was committed by a later read context. Independent connections saw zero
+rows before reuse, one after that commit and two after a later legitimate write.
+This is actual database execution, not inference from the shared Python pattern.
+
+[Cross-backend observation](integration-reliability-observations/transaction-interruption-cross-backend-observation.json),
+SHA-256 `fef9eb5188b0349dcf60e5c9108f3d1e24dab087dc2359bb2cf2e7669371b844`.
+Observation/client/container exits were zero and guarded cleanup passed. Zero
+means the observation completed, not that the rollback contract passed. No OS
+signal, process crash or production database was involved. The original
+SQLite-only artifact remains retained as historical evidence.
 
 **Recommended next correction, not applied:** ensure rollback and re-raising
 also occur for control-flow exceptions. Preserve PostgreSQL's original-error
@@ -453,10 +465,10 @@ repository, schema, rule or production-data correction has been applied.
 
 1. Close canonical Unicode/JSON-filter compatibility gaps before treating accepted
    arbitrary input as safe for detection on either backend.
-2. Restore malformed-record isolation with the narrow reviewed parser fix if
-   approved. Keep the valid-record payload oracle and input accounting.
-3. Verify the interruption contract on the isolated PostgreSQL backend, then
-   review a transaction cleanup fix and its bounded cross-backend regression.
+2. Complete the full regression for the approved parser fix. Keep the
+   valid-record payload oracle and input accounting.
+3. Review the separate transaction cleanup fix and bounded regression now that
+   interruption behavior is reproduced on both actual backends.
 4. Define the command deadline/owned-descendant cleanup contract and verify it
    with a finite fixture before claiming strict timeout isolation.
 5. Define preserved source-event/alert identity across replay before relying on
@@ -473,6 +485,8 @@ repository, schema, rule or production-data correction has been applied.
    These observations do not certify crash recovery, throughput, latency or
    representative detection precision/recall.
 
-No existing test, production module, CI setting, service, credential, database
-configuration or deployment was changed for these observations. No live
+The observations changed no existing test, production module, CI setting,
+service, credential, database configuration or deployment. The later separately
+approved parser correction changes one local source line and adds one test;
+no other production-code fix has been applied. No live
 messages were sent. The sanitized JSON evidence has a local SHA-256 manifest.

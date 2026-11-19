@@ -1,0 +1,24 @@
+{
+  "blocked_network_calls": [
+    {
+      "event": "socket.bind",
+      "phase": "imports"
+    }
+  ],
+  "bytecode_writes_enabled": false,
+  "elapsed_with_import_seconds": 10.384749,
+  "error_tests": [],
+  "errors": 0,
+  "expected_count": 356,
+  "failure_tests": [],
+  "failures": 0,
+  "passed": 356,
+  "postgresql_configured": false,
+  "production_configuration_loaded": false,
+  "profile": "fast-feedback",
+  "skipped": 0,
+  "source_or_existing_tests_modified": false,
+  "successful": true,
+  "tests_run": 356,
+  "working_directory": "disposable-temporary-directory"
+}
