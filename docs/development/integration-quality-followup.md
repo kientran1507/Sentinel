@@ -89,4 +89,32 @@ worker, live credentials or providers, crash-safe source cursors, production
 outage recovery, sustained throughput or a population false-positive measure.
 The original audit's architectural and operational limits remain in force.
 
-Load and mutation tests remain unexecuted and require the owner's approval.
+## Two owner-approved copied-source mutations
+
+After explicit owner approval, a separate network-disabled accepted-image
+container ran four unchanged control methods and two methods per copied-source
+mutation: eight method executions total, using disposable SQLite only.
+
+| Copied-source mutation | Original selected assertion | New assertion |
+|---|---|---|
+| Canonical ingestion returns its input without writing/evaluating | The original interrupted-watch test passed: exit, closed state and pending count alone did not observe missing durable records. | The new complete-payload/reopen/evidence test failed as intended. |
+| Unusable exhausted Discord budget returns no block | The original valid-header test passed; its supplied headers do not enter the changed exception path. | The new invalid-header test failed in its three parameter subcases as intended. |
+
+All four unchanged controls passed. Both mutations were rejected by the intended
+new method with assertion failures and zero test/import errors or skips.
+The overall reviewed experiment and guarded cleanup exited zero. Source changes
+were confined to copies in the container's temporary filesystem; repository
+production code, original tests, accepted image and running services were untouched.
+
+This does **not** establish that the entire original 973-test suite would survive
+either mutation. Only the two old/new pairs were compared; no general mutation
+score or sustained load measurement was produced. No broader mutation campaign
+is authorized by this result. No load test has been run.
+
+The sealed plan, private logs and cleanup record are retained at
+`/home/melikecatto/sentinel-acceptance/integration-mutation-review-20261119.zzgsvlt0`.
+Result SHA-256:
+
+```text
+3ea3abfc70807b2cf41e1bd21459399cd2bd32f888567a5115abd029a647d883
+```
