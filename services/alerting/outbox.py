@@ -1,5 +1,7 @@
 """Explicit notification dispatch contracts, independent of scheduling or SQL."""
 import hashlib
+import base64
+import binascii
 import json
 import re
 from dataclasses import dataclass, fields
@@ -22,6 +24,37 @@ def job_identity(value):
     if not isinstance(value, str) or re.fullmatch(r"outbox:v1:[0-9a-f]{64}", value) is None:
         raise ValueError("invalid outbox identity")
     return value
+
+
+@dataclass(frozen=True)
+class OutboxCursor:
+    kind: str
+    timestamp: datetime
+    job_id: str
+
+    def __post_init__(self):
+        if not isinstance(self.kind, str) or self.kind not in {"jobs", "admissions"}:
+            raise ValueError("invalid outbox cursor kind")
+        object.__setattr__(self, "timestamp", aware_utc(self.timestamp, "cursor time"))
+        job_identity(self.job_id)
+
+    def to_token(self):
+        value = dict(version=1, kind=self.kind, timestamp=self.timestamp.isoformat(), job_id=self.job_id)
+        return base64.urlsafe_b64encode(json.dumps(value, separators=(",", ":")).encode()).decode().rstrip("=")
+
+    @classmethod
+    def from_token(cls, token):
+        try:
+            if not isinstance(token, str) or not 1 <= len(token) <= 512:
+                raise ValueError("invalid cursor length")
+            value = json.loads(base64.b64decode((token + "=" * (-len(token) % 4)).encode(), altchars=b"-_", validate=True))
+            if not isinstance(value, dict) or set(value) != {"version", "kind", "timestamp", "job_id"}:
+                raise ValueError("invalid cursor fields")
+            if type(value["version"]) is not int or value["version"] != 1 or not isinstance(value["timestamp"], str):
+                raise ValueError("invalid cursor version/time")
+            return cls(value["kind"], datetime.fromisoformat(value["timestamp"]), value["job_id"])
+        except (ValueError, TypeError, UnicodeError, binascii.Error, OverflowError, RecursionError) as exc:
+            raise ValueError("invalid outbox cursor") from exc
 
 
 def _text(value, name, limit, *, optional=False, multiline=False):

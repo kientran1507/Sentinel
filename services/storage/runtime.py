@@ -21,6 +21,7 @@ from .security_events import SecurityEventRepository
 from .detections import DetectionRepository
 from .incidents import IncidentRepository
 from .deliveries import DeliveryRepository
+from .outbox import OutboxRepository
 from .base import Storage
 from .config import get_network_scope
 
@@ -44,6 +45,7 @@ class RuntimePersistence:
         self.findings = DetectionRepository(storage)
         self.incidents = IncidentRepository(storage)
         self.deliveries = DeliveryRepository(storage)
+        self.outbox = OutboxRepository(storage)
         self.delivery_audit = NotificationDeliveryAudit(self.deliveries, self.assets.network_scope)
         self.detection_engine = DetectionEngine(
             RuleRegistry(default_rules() if detection_rules is None else detection_rules),

@@ -152,3 +152,27 @@ holds no transport credentials, message bodies or provider response text. Failed
 provider calls have the fixed `provider-error` category. Automatic retries remain
 disabled. This requires development PostgreSQL 8 / SQLite 12 and a separately
 reviewed rollout. [Contract and validation](development/milestone-4-delivery-history.md)
+
+
+## Notification queue inspection (Milestone 4 development)
+
+```text
+/outbox [--limit 1-3] [--status queued|in_flight|retry_wait|sent|failed|uncertain|all] [--destination label] [--before cursor]
+/outbox-job <job-id>
+/admissions [--limit 1-3] [--status accepted|rejected|all] [--reason severity|capacity|destination-rate|group-rate] [--destination label] [--before cursor]
+```
+
+Discord spells the detail command `/outbox_job` and provides filter fields.
+Lists default to three records, newest first. Use the returned next-page command
+to retain filters. Access uses the existing user allowlist, rate limit and
+configured scope; missing/out-of-scope job IDs are indistinguishable.
+
+Views contain job IDs, destinations, states, timing, attempt budgets/history and
+admission reasons. Message snapshots, device details and admission hashes are
+omitted. Rejected admissions have no queued job. Missing audit metadata is
+labelled unavailable. `sent` is provider-call completion, not human receipt;
+`uncertain` means external acceptance is unknown. Inspection does not expire
+claims, retry messages or otherwise change state.
+
+This requires development PostgreSQL 11 / SQLite 15 and a reviewed rollout.
+It has not been deployed. [Contract and validation](development/milestone-4-outbox-inspection.md)

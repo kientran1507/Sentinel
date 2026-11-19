@@ -1,10 +1,12 @@
 """Frozen notification payload, bounded retry policy and dispatch lifecycle."""
 import unittest
+import base64
+import json
 from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timedelta, timezone
 
 from services.alerting.engine import Alert, AlertType, Severity
-from services.alerting.outbox import NotificationSnapshot, OutboxJob, RetryPolicy
+from services.alerting.outbox import NotificationSnapshot, OutboxCursor, OutboxJob, RetryPolicy
 from services.discovery.models import DeviceEvent, DeviceEventType
 
 NOW = datetime(2026, 11, 18, tzinfo=timezone.utc)
@@ -19,6 +21,22 @@ def snapshot(**changes):
 
 
 class TestOutboxModels(unittest.TestCase):
+    def test_outbox_cursor_roundtrip_preserves_page_kind_and_utc(self):
+        job = self.job()
+        for kind in ("jobs", "admissions"):
+            cursor = OutboxCursor(kind, NOW.astimezone(timezone(timedelta(hours=7))), job.job_id)
+            self.assertEqual(OutboxCursor.from_token(cursor.to_token()), OutboxCursor(kind, NOW, job.job_id))
+            self.assertLess(len(cursor.to_token()), 512)
+
+    def test_outbox_cursor_rejects_invalid_domains_fields_versions_and_times(self):
+        value = dict(version=1, kind="jobs", timestamp=NOW.isoformat(), job_id=self.job().job_id)
+        tokens = [None, "", "!", "a" * 513]
+        for changes in ({"version": True}, {"version": 2}, {"kind": "deliveries"}, {"kind": []},
+                        {"timestamp": "2026-11-19"}, {"timestamp": None}, {"job_id": "invalid"}, {"extra": 1}):
+            tokens.append(base64.urlsafe_b64encode(json.dumps(value | changes).encode()).decode())
+        for token in tokens:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                OutboxCursor.from_token(token)
     def job(self, **changes):
         return OutboxJob(**(dict(network_scope="lab", destination="telegram-ops-v1", provider="telegram",
                                 snapshot=snapshot(), policy=RetryPolicy(), created_at=NOW, updated_at=NOW,

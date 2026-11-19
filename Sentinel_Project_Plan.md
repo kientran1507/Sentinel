@@ -116,7 +116,8 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement explicit durable dispatch and conservative uncertain-outcome handling with bounded attempts; [530 unit/SQLite tests passed](docs/development/milestone-4-outbox.md).
 - [ ] Integrate reviewed destination bindings and retry classification without duplicate immediate/outbox sends.
 - [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md).
-- [ ] Add safe operator queue inspection and define dispatch cadence/provider throttling before activation.
+- [x] Implement safe operator queue inspection; [847 tests passed, including 280 PostgreSQL cases, with no skips](docs/development/milestone-4-outbox-inspection.md).
+- [ ] Define dispatch cadence/provider throttling before activation.
 - [ ] Validate rollout, recovery and compatibility before any production migration.
 
 ## Milestone 5: API and Dashboard

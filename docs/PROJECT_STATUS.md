@@ -42,13 +42,20 @@ replay and restart; all public enqueue paths enforce them. Owner regression pass
 550 passed, 265 PostgreSQL skips, zero errors/failures. PostgreSQL 10 / SQLite 14
 remain development-only. No runtime dispatch or provider throttling is activated.
 
-Latest [cross-backend acceptance](development/milestone-4-postgresql-validation.md)
+The earlier [cross-backend acceptance](development/milestone-4-postgresql-validation.md)
 passed all **819 tests**, including **267 PostgreSQL cases**, with no skips, errors
 or failures. It found and fixed concurrent incident creation on the secondary
 scoped case-key constraint. The separate Unix-socket PostgreSQL fixture cleaned
 up successfully. Earlier per-slice skip counts are historical; runtime integration
 and Milestone 4 rollout remain unfinished. Checkpoints are local-only by owner
 request, and no production change was made.
+
+The [queue inspection slice](development/milestone-4-outbox-inspection.md) adds
+scoped read-only `/outbox`, `/outbox-job` and `/admissions` commands with bounded
+metadata views and filtering. PostgreSQL 11 / SQLite 15 add pagination indexes
+only. The latest isolated cross-backend regression passed all **847 tests**,
+including **280 PostgreSQL cases**, with no skips, errors or failures. Guarded
+fixture cleanup passed. No dispatcher or production upgrade is activated.
 
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.

@@ -65,6 +65,12 @@ no skips. It found and fixed incident creation's concurrent secondary-key confli
 the isolated fixture cleaned up successfully. The earlier skip counts above
 remain historical per-slice results. No code has been deployed to production.
 
+The [queue inspection slice](milestone-4-outbox-inspection.md) now adds scoped
+metadata-only queue/job/admission commands with bounded filtered pagination.
+Its cross-backend test passed all 847 cases, including 280 PostgreSQL cases,
+with no skips and successful fixture cleanup. PostgreSQL 11 / SQLite 15 add
+indexes only; production dispatch and migrations remain inactive.
+
 Before production reliance, separately validate backup/restore, upgrades with
 stopped writers, platform delivery, real network-partition timeouts, retention
 and deployment hardening. Activating durable retry dispatch and cross-backend

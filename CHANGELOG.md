@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added scoped read-only queue/job/admission inspection with metadata-only SQL, bounded filtered pagination, linked attempt history and safe platform rendering; PostgreSQL 11 / SQLite 15 add pagination indexes only. Isolated regression passed all 847 tests (280 PostgreSQL), with no skips; no runtime dispatch or production upgrade is activated.
 - Fixed concurrent PostgreSQL incident creation to handle both identity and scoped case-key uniqueness without losing the winning audit; isolated cross-backend regression passed all 819 cases (267 PostgreSQL), with no skips and successful guarded fixture cleanup.
 - Added atomic notification admission controls for severity, outstanding capacity and fixed-window destination/repeated-alert budgets, with durable rejection decisions and replay protection; PostgreSQL 10 / SQLite 14 remain development-only and no runtime activation occurs.
 - Added an explicit durable notification outbox and bounded dispatcher with immutable message snapshots, scoped destination labels, atomic claims/history, three-attempt budgets and conservative uncertain-outcome handling; no runtime scheduler or live binding is activated. PostgreSQL 9 / SQLite 13 remain development-only.

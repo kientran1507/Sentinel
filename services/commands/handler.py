@@ -18,6 +18,7 @@ from .history import AlertHistory
 from .models import Command, CommandParser, CommandResponse
 from .incidents import INCIDENT_COMMANDS, IncidentCommands
 from .deliveries import DeliveryCommands
+from .outbox import OUTBOX_COMMANDS, OutboxCommands
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,9 @@ HELP_TEXT = """Sentinel Commands
 /resolve-incident  Close a case with an audited reason
 /deliveries  List notification send attempts
 /delivery  Inspect a notification send attempt
+/outbox  Inspect notification queue state
+/outbox-job  Inspect a queued job and attempt metadata
+/admissions  Inspect queue admission decisions
 /help     Show this help"""
 UNAUTHORIZED = "You are not authorized to use Sentinel commands."
 
@@ -71,6 +75,7 @@ class CommandHandler:
         detection_repository=None,
         incident_repository=None,
         delivery_repository=None,
+        outbox_repository=None,
         detection_scope: str | None = None,
         allowed_users: Optional[Dict[str, Iterable[str]]] = None,
         rate_limit: int = 10,
@@ -84,6 +89,7 @@ class CommandHandler:
         self.detection_repository = detection_repository
         self.incident_repository = incident_repository
         self.delivery_repository = delivery_repository
+        self.outbox_repository = outbox_repository
         self.detection_scope = detection_scope
         configured = allowed_users or {
             "discord": parse_allowed_ids(os.getenv("DISCORD_ALLOWED_USER_IDS")),
@@ -128,6 +134,8 @@ class CommandHandler:
         return True
 
     def _dispatch(self, command: Command, *, platform: str, user_id: str) -> CommandResponse:
+        if command.name in OUTBOX_COMMANDS:
+            return OutboxCommands(self.outbox_repository, self.detection_scope).handle(command.name, command.args)
         if command.name in {"deliveries", "delivery"}:
             return DeliveryCommands(self.delivery_repository, self.detection_scope).handle(command.name, command.args)
         if command.name in INCIDENT_COMMANDS:

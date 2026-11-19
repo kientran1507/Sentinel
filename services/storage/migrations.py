@@ -175,6 +175,12 @@ ADMISSION_STATEMENTS = (
 )
 
 
+OUTBOX_INSPECTION_STATEMENTS = (
+    "CREATE INDEX IF NOT EXISTS idx_outbox_scope_created ON notification_outbox (network_scope, created_at, job_id)",
+    "CREATE INDEX IF NOT EXISTS idx_admissions_destination_time ON notification_admissions (network_scope, destination, observed_at, job_id)",
+)
+
+
 MIGRATIONS = (
     Migration(
         1,
@@ -245,6 +251,7 @@ MIGRATIONS = (
     Migration(8, "notification send-attempt history", DELIVERY_STATEMENTS),
     Migration(9, "explicit bounded notification dispatch", OUTBOX_STATEMENTS),
     Migration(10, "scoped notification admission policy", ADMISSION_STATEMENTS),
+    Migration(11, "notification inspection pagination indexes", OUTBOX_INSPECTION_STATEMENTS),
 )
 
 

@@ -471,6 +471,7 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
             asset_repository=persistence.assets, detection_repository=persistence.findings,
             incident_repository=persistence.incidents,
             delivery_repository=persistence.deliveries,
+            outbox_repository=persistence.outbox,
             detection_scope=persistence.assets.network_scope,
         )
         command_service = CommandService(handler=handler)

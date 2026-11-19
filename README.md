@@ -21,6 +21,9 @@ offline-tested controlled dispatch. It is not wired into runtime sending or a
 background scheduler; production continues to use the accepted image unchanged.
 Its [admission controls](docs/development/milestone-4-notification-policy.md) now
 enforce severity, queue capacity and repeated-alert budgets with durable decisions.
+[Queue inspection](docs/development/milestone-4-outbox-inspection.md) adds scoped
+read-only queue, job and suppression-decision commands. Its isolated regression
+passed all 847 tests, including 280 PostgreSQL cases, with no skips.
 
 Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; every newer interpreter/dependency combination has not been certified.
 

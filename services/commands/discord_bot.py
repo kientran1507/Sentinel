@@ -133,6 +133,29 @@ class DiscordCommandBot:
         async def delivery_command(interaction, attempt_id: str):
             await respond(interaction, "delivery", [quote(attempt_id)])
 
+        @tree.command(name="outbox", description="Inspect notification queue metadata")
+        async def outbox_command(interaction, limit: int | None = None, status: str | None = None,
+                                 destination: str | None = None, before: str | None = None):
+            args = []
+            for flag, value in (("--limit", limit), ("--status", status), ("--destination", destination), ("--before", before)):
+                if value is not None:
+                    args.extend([flag, quote(str(value))])
+            await respond(interaction, "outbox", args)
+
+        @tree.command(name="outbox_job", description="Inspect one queued job without sending it")
+        async def outbox_job_command(interaction, job_id: str):
+            await respond(interaction, "outbox-job", [quote(job_id)])
+
+        @tree.command(name="admissions", description="Inspect queue admission decisions")
+        async def admissions_command(interaction, limit: int | None = None, status: str | None = None,
+                                     destination: str | None = None, reason: str | None = None, before: str | None = None):
+            args = []
+            for flag, value in (("--limit", limit), ("--status", status), ("--destination", destination),
+                                ("--reason", reason), ("--before", before)):
+                if value is not None:
+                    args.extend([flag, quote(str(value))])
+            await respond(interaction, "admissions", args)
+
         @tree.command(name="events", description="Show historical device events")
         async def events_command(interaction, limit: int | None = None, device: str | None = None, type: str | None = None):
             args = []

@@ -13,6 +13,7 @@ from services.detection.models import aware_utc, required_text
 
 
 SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.CRITICAL: 2}
+ADMISSION_REASONS = frozenset({"severity", "capacity", "destination-rate", "group-rate"})
 
 
 def digest(value):
@@ -109,7 +110,7 @@ class AdmissionDecision:
         if self.status == "accepted":
             if self.reason is not None:
                 raise ValueError("accepted admission cannot have a rejection reason")
-        elif self.status != "rejected" or self.reason not in {"severity", "capacity", "destination-rate", "group-rate"}:
+        elif self.status != "rejected" or self.reason not in ADMISSION_REASONS:
             raise ValueError("invalid admission decision")
         for name in ("observed_at", "window_start", "window_end"):
             object.__setattr__(self, name, aware_utc(getattr(self, name), name))

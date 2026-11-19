@@ -4,9 +4,9 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from uuid import uuid4
 
-from services.alerting.delivery import DeliveryAttempt, attempt_identity
-from services.alerting.admission import AdmissionDecision, AdmissionPolicy, AdmissionResult, digest, fixed_window, group_key
-from services.alerting.outbox import NotificationSnapshot, OutboxJob, OutboxStatus, RetryPolicy, destination_label, job_identity
+from services.alerting.delivery import DeliveryAttempt, alert_identity, attempt_identity, provider_name
+from services.alerting.admission import ADMISSION_REASONS, AdmissionDecision, AdmissionPolicy, AdmissionResult, digest, fixed_window, group_key
+from services.alerting.outbox import NotificationSnapshot, OutboxCursor, OutboxJob, OutboxStatus, RetryPolicy, destination_label, job_identity
 from services.detection.models import aware_utc, required_text
 from .base import StorageError
 from .deliveries import DeliveryRepository
@@ -30,6 +30,23 @@ def _limit(value):
         raise ValueError("dispatch batch limit must be 1 through 10")
 
 
+def _read_limit(value):
+    if type(value) is not int or not 1 <= value <= 100:
+        raise ValueError("inspection limit must be 1 through 100")
+
+
+def _page_clause(before, kind, column):
+    if before is None:
+        return "", []
+    if not isinstance(before, OutboxCursor) or before.kind != kind:
+        raise ValueError("incorrect outbox cursor kind")
+    return f" AND ({column}<? OR ({column}=? AND job_id<?))", [_time(before.timestamp), _time(before.timestamp), before.job_id]
+
+
+JOB_METADATA_COLUMNS = ("job_id, network_scope, destination, provider, alert_id, policy, created_at, updated_at, "
+                        "status, attempt_count, next_attempt_at, active_attempt_id, lease_expires_at")
+
+
 class OutboxAdmissionError(StorageError):
     """A new dispatch was rejected with a durable, non-secret policy reason."""
 
@@ -46,14 +63,19 @@ class OutboxRepository:
         self.admission_policy = admission_policy or AdmissionPolicy()
 
     @staticmethod
+    def _retry_policy(payload):
+        policy = json.loads(payload)
+        if not isinstance(policy, dict) or set(policy) != {"max_attempts", "delays_seconds"}:
+            raise ValueError("invalid stored retry policy")
+        return RetryPolicy(**policy)
+
+    @staticmethod
     def _from_row(row):
         times = {name: datetime.fromisoformat(row[name]) if row[name] else None
                  for name in ("created_at", "updated_at", "next_attempt_at", "lease_expires_at")}
-        policy = json.loads(row["policy"])
-        if not isinstance(policy, dict) or set(policy) != {"max_attempts", "delays_seconds"}:
-            raise ValueError("invalid stored retry policy")
+        policy = OutboxRepository._retry_policy(row["policy"])
         value = OutboxJob(row["network_scope"], row["destination"], row["provider"],
-                          NotificationSnapshot.from_dict(json.loads(row["snapshot"])), RetryPolicy(**policy),
+                          NotificationSnapshot.from_dict(json.loads(row["snapshot"])), policy,
                           status=row["status"], attempt_count=row["attempt_count"],
                           active_attempt_id=row["active_attempt_id"], **times)
         if value.job_id != row["job_id"] or value.snapshot.alert_id != row["alert_id"]:
@@ -140,8 +162,6 @@ class OutboxRepository:
                                           (network_scope, destination)).fetchone()
             if settings["provider"] != provider or AdmissionPolicy.from_dict(json.loads(settings["policy"])) != admission:
                 raise OutboxConflictError("destination already has a different provider or admission policy")
-            if settings["provider"] != provider or AdmissionPolicy.from_dict(json.loads(settings["policy"])) != self.admission_policy:
-                raise OutboxConflictError("destination admission policy or provider changed; use a new destination version")
             prior = connection.execute("SELECT * FROM notification_admissions WHERE job_id=? AND network_scope=?",
                                        (value.job_id, network_scope)).fetchone()
             existing = connection.execute("SELECT * FROM notification_outbox WHERE job_id=? AND network_scope=?",
@@ -202,19 +222,96 @@ class OutboxRepository:
                                      (job_id, network_scope)).fetchone()
         return self._decision(row) if row else None
 
-    def admission_decisions(self, *, network_scope, destination=None, limit=50):
+    def admission_decisions(self, *, network_scope, destination=None, status=None, reason=None, before=None, limit=50):
         required_text(network_scope, "network_scope")
-        if type(limit) is not int or not 1 <= limit <= 100:
-            raise ValueError("admission history limit must be 1 through 100")
+        _read_limit(limit)
         extra, parameters = "", [network_scope]
         if destination is not None:
             destination_label(destination)
             extra = " AND destination=?"
             parameters.append(destination)
+        if status is not None:
+            if status not in {"accepted", "rejected"}:
+                raise ValueError("invalid admission status")
+            extra += " AND status=?"
+            parameters.append(status)
+        if reason is not None:
+            if reason not in ADMISSION_REASONS or status == "accepted":
+                raise ValueError("invalid admission reason/status")
+            extra += " AND reason=?"
+            parameters.append(reason)
+        page, page_parameters = _page_clause(before, "admissions", "observed_at")
+        extra += page
+        parameters.extend(page_parameters)
         with self.storage.transaction() as connection:
             rows = connection.execute("SELECT * FROM notification_admissions WHERE network_scope=?" + extra +
                                       " ORDER BY observed_at DESC, job_id DESC LIMIT ?", (*parameters, limit)).fetchall()
         return [self._decision(row) for row in rows]
+
+    @staticmethod
+    def _metadata(row):
+        job_identity(row["job_id"])
+        destination_label(row["destination"])
+        provider_name(row["provider"])
+        alert_identity(row["alert_id"])
+        policy = OutboxRepository._retry_policy(row["policy"])
+        if type(row["attempt_count"]) is not int or not 0 <= row["attempt_count"] <= policy.max_attempts:
+            raise ValueError("invalid stored attempt count")
+        times = {name: aware_utc(datetime.fromisoformat(row[name]), name).isoformat() if row[name] else None
+                 for name in ("created_at", "updated_at", "next_attempt_at", "lease_expires_at")}
+        if times["created_at"] is None or times["updated_at"] is None:
+            raise ValueError("missing stored job time")
+        if row["active_attempt_id"] is not None:
+            attempt_identity(row["active_attempt_id"])
+        return {**{name: row[name] for name in ("job_id", "destination", "provider", "alert_id", "attempt_count", "active_attempt_id")},
+                "status": OutboxStatus(row["status"]).value, "max_attempts": policy.max_attempts,
+                "retry_delays_seconds": list(policy.delays_seconds), **times}
+
+    def inspect_job(self, job_id, *, network_scope):
+        _scope(job_id, network_scope)
+        with self.storage.transaction() as connection:
+            row = connection.execute("SELECT " + JOB_METADATA_COLUMNS + " FROM notification_outbox WHERE job_id=? AND network_scope=?",
+                                     (job_id, network_scope)).fetchone()
+        return self._metadata(row) if row else None
+
+    def query_metadata(self, *, network_scope, destination=None, status=None, before=None, limit=50):
+        required_text(network_scope, "network_scope")
+        _read_limit(limit)
+        extra, parameters = "", [network_scope]
+        if destination is not None:
+            destination_label(destination)
+            extra += " AND destination=?"
+            parameters.append(destination)
+        if status is not None:
+            extra += " AND status=?"
+            parameters.append(OutboxStatus(status).value)
+        page, values = _page_clause(before, "jobs", "created_at")
+        extra += page
+        parameters.extend(values)
+        with self.storage.transaction() as connection:
+            rows = connection.execute("SELECT " + JOB_METADATA_COLUMNS + " FROM notification_outbox WHERE network_scope=?" + extra +
+                                      " ORDER BY created_at DESC, job_id DESC LIMIT ?", (*parameters, limit)).fetchall()
+        return [self._metadata(row) for row in rows]
+
+    def inspect_attempts(self, job_id, *, network_scope):
+        _scope(job_id, network_scope)
+        with self.storage.transaction() as connection:
+            rows = connection.execute("SELECT ledger.attempt_id, ledger.network_scope, ledger.alert_id, ledger.provider, "
+                "ledger.started_at, ledger.status, ledger.finished_at, ledger.error_category, link.attempt_no, link.outcome "
+                "FROM notification_outbox AS job "
+                "JOIN notification_outbox_attempts AS link ON link.job_id=job.job_id "
+                "JOIN notification_deliveries AS ledger ON ledger.attempt_id=link.attempt_id "
+                "AND ledger.network_scope=job.network_scope AND ledger.alert_id=job.alert_id AND ledger.provider=job.provider "
+                "WHERE job.job_id=? AND job.network_scope=? ORDER BY link.attempt_no DESC LIMIT 3",
+                (job_id, network_scope)).fetchall()
+        result = []
+        for row in rows:
+            if type(row["attempt_no"]) is not int or not 1 <= row["attempt_no"] <= 3 or row["outcome"] not in {None, "sent", "retry", "rejected", "uncertain"}:
+                raise ValueError("invalid attempt metadata")
+            record = DeliveryRepository._from_row(row).to_dict()
+            result.append({**{name: record[name] for name in ("attempt_id", "status", "started_at", "finished_at", "error_category")},
+                           "attempt_no": row["attempt_no"], "outcome": row["outcome"]})
+        return result
 
     def due(self, *, network_scope, now, limit=5):
         required_text(network_scope, "network_scope")

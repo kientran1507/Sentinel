@@ -107,7 +107,9 @@ Before integration, review or drain any grandfathered work explicitly.
 
 `get_admission()` and bounded `admission_decisions()` provide exact-scope SDK
 reads; the latter permits 1–100 records with an optional destination filter.
-No new bot/CLI inspection or mutation command is registered in this slice.
+No new bot/CLI inspection or mutation command was registered in this slice.
+The subsequent [queue inspection slice](milestone-4-outbox-inspection.md) adds
+read-only operator commands and paging/status/reason filters.
 
 ## Atomicity, storage and limits
 
@@ -159,7 +161,8 @@ All 123 tested Python files match the working source; subsequent changes were
 documentation-only. Report SHA-256:
 `a9059d572b405ccc13317c613ff4eb3ca2e2d27958d130360d1655e017aa933d`.
 
-Next work is safe operator inspection of queue/decision state, live destination
-versioning and error classification, dispatch cadence, and reviewed runtime
+The follow-up implements [safe operator inspection](milestone-4-outbox-inspection.md).
+Remaining work includes live destination versioning and error classification,
+dispatch cadence, and reviewed runtime
 integration without duplicate immediate/outbox sends. Disposable PostgreSQL and
 rollout/recovery checks remain required. Milestone 4 is still in progress.
