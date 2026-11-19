@@ -118,3 +118,11 @@ Result SHA-256:
 ```text
 3ea3abfc70807b2cf41e1bd21459399cd2bd32f888567a5115abd029a647d883
 ```
+
+## Additional unchanged-source observations
+
+The [bounded reliability observations](integration-reliability-observations.md)
+record a malformed-JSON batch-isolation defect, a reproduced SQLite
+control-flow transaction cleanup gap and a finite inherited-pipe timeout gap. They distinguish exact observations from
+PostgreSQL hypotheses and shutdown-path limits. No production fix has been
+applied; their proposals require owner decisions under the audit's restrictions.

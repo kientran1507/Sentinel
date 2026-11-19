@@ -1,0 +1,30 @@
+{
+  "check": "actual-sqlite-adapter-controlled-interruption",
+  "actual_module": "/home/melikecatto/Desktop/Sentinel/services/storage/sqlite.py",
+  "module_sha256": "d9fb8535d049478a57fc95664d0fbfaaaf2757bf1b40482c5bd8b1d642ff30e0",
+  "loader_limit": "storage package optional re-export initializer bypassed; actual SQLiteStorage/base/config/migrations/sqlite3 loaded unchanged",
+  "database": "unique-disposable-sqlite",
+  "signals_sent": 0,
+  "source_modified": false,
+  "production_touched": false,
+  "results": {
+    "RuntimeError": {
+      "transaction_open_after_exception": false,
+      "other_connection_rows_before_next_operation": 0,
+      "following_read_rows": 0,
+      "other_connection_rows_after_read_commit": 0
+    },
+    "KeyboardInterrupt": {
+      "transaction_open_after_exception": true,
+      "other_connection_rows_before_next_operation": 0,
+      "following_read_rows": 1,
+      "other_connection_rows_after_read_commit": 1
+    },
+    "SystemExit": {
+      "transaction_open_after_exception": true,
+      "other_connection_rows_before_next_operation": 0,
+      "following_read_rows": 1,
+      "other_connection_rows_after_read_commit": 1
+    }
+  }
+}

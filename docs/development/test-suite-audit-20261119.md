@@ -1,5 +1,11 @@
 # Sentinel automated-test audit — 19 November 2026
 
+Historical baseline: the counts and measurements below refer to the unchanged
+973-case source. Later owner-validated additive tests, the separately approved
+two-mutant comparison and unchanged-source reliability observations are recorded
+in the [integration-quality follow-up](integration-quality-followup.md). They do
+not retroactively change this baseline or its coverage percentage.
+
 Audited source: `77c9f91f37a5a460d867970e668d99f0f61cecb5` on `codex/milestone-4-remote-delivery-20261119`. This is an audit of the current working source, not the older source baked into the accepted image. The accepted image supplied the Python interpreter and dependencies; the reviewed source copy was mounted read-only.
 
 ## Assessment

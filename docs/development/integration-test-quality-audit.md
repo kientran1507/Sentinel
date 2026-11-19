@@ -1,5 +1,11 @@
 # SIEM integration-test quality audit
 
+Historical baseline: the counts and measurements below refer to the unchanged
+973-case source. Later owner-validated additive tests, the separately approved
+two-mutant comparison and unchanged-source reliability observations are recorded
+in the [integration-quality follow-up](integration-quality-followup.md). They do
+not retroactively change this baseline or its coverage percentage.
+
 Date: **19 November 2026**. Source: **`77c9f91f37a5a460d867970e668d99f0f61cecb5`**, `codex/milestone-4-remote-delivery-20261119`.
 
 This deepens the [existing suite audit](test-suite-audit-20261119.md). It audits the **704 executions previously labelled integration**, including all **419 distinct defining methods**, rather than accepting that label merely because a test class initializes a database. The 269 previously labelled unit cases are outside the per-case reclassification; selected adjacent unit tests are discussed where they explain pipeline boundaries.

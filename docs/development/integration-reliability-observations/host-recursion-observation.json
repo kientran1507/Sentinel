@@ -1,0 +1,28 @@
+{
+  "check": "bounded-source-parser-isolation",
+  "synthetic": true,
+  "network_commands": 0,
+  "production_changed": false,
+  "depth": 1100,
+  "recursion_limit": 1000,
+  "reports": {
+    "valid-control": {
+      "status": "available",
+      "event_count": 5,
+      "ignored": 0,
+      "rejected": 0,
+      "reason": null,
+      "raw_bytes": 1279,
+      "raw_sha256": "9d92542e98ac62b7092a0be50f93af30a448c3ad8747dca7ce148c59dca59a16"
+    },
+    "one-deep-invalid-line-followed-by-five-valid": {
+      "status": "unavailable",
+      "event_count": 0,
+      "ignored": 0,
+      "rejected": 0,
+      "reason": "RecursionError",
+      "raw_bytes": 3481,
+      "raw_sha256": "70af01ab8122acd214322a89cf9ee98d014ef2815e4567cdf9cf1483e94ee83b"
+    }
+  }
+}

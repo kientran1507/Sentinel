@@ -1,0 +1,24 @@
+{
+  "check": "bounded-owned-subprocess-timeout-observation",
+  "source_sha256": "2519551e7fa8ca40d096f33804a0682996fa3dfe91b035407a081f0736f0a5b8",
+  "fixture_python_children_only": true,
+  "descendant_sleep_seconds": 0.6,
+  "source_modified": false,
+  "network": false,
+  "production_touched": false,
+  "results": [
+    {
+      "case": "single-owned-child",
+      "configured_timeout_seconds": 0.05,
+      "elapsed_seconds": 0.0509,
+      "outcome": "TimeoutError"
+    },
+    {
+      "case": "owned-child-with-finite-inherited-pipe-child",
+      "configured_timeout_seconds": 0.05,
+      "elapsed_seconds": 0.6426,
+      "outcome": "TimeoutError"
+    }
+  ],
+  "limitation": "No actual journalctl/ip/nft command was run; finite synthetic child closes inherited pipes itself."
+}
