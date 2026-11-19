@@ -1,0 +1,61 @@
+{
+  "actual_components": [
+    "canonical JSONL validator",
+    "SecurityEventRepository",
+    "SQLiteStorage",
+    "DetectionEngine",
+    "default_rules",
+    "DetectionRepository"
+  ],
+  "assets_dependency": "None; authentication rules do not access inventory",
+  "backend": "sqlite",
+  "check": "nul-json-service-isolation-through-real-sqlite-default-detection",
+  "current_ssh_parser_remote_trigger_proved": false,
+  "existing_tests_modified": false,
+  "loader_limit": "Only optional aggregate storage re-exports bypassed; actual modules unchanged",
+  "network": false,
+  "postgres_executed": false,
+  "production_touched": false,
+  "results": [
+    {
+      "actual_plain_ssh_events": 1,
+      "case": "clean-distinct-services",
+      "default_finding_rules": [],
+      "exact_original_service_values_preserved": true,
+      "extracted_distinct_services": 5,
+      "finding_evidence_counts": [],
+      "input_bytes": 2610,
+      "original_distinct_services": 5,
+      "query_plain_ssh_matches": 1,
+      "raw_sha256": "5e7c4c10d9ccc3a32c67a0613624ed6a6cfbffb114f2160040e03d342fd63d48",
+      "validated_records": 5
+    },
+    {
+      "actual_plain_ssh_events": 1,
+      "case": "nul-distinct-services",
+      "default_finding_rules": [
+        "AUTH-001"
+      ],
+      "exact_original_service_values_preserved": true,
+      "extracted_distinct_services": 1,
+      "finding_evidence_counts": [
+        5
+      ],
+      "input_bytes": 2620,
+      "original_distinct_services": 5,
+      "query_plain_ssh_matches": 5,
+      "raw_sha256": "a64f646f8770912a94b644364a9c3d0285d075e0c038b2d742f63dc80494f1b5",
+      "validated_records": 5
+    }
+  ],
+  "source_modified": false,
+  "source_sha256": {
+    "services/detection/engine.py": "df60da820080aa127b0456b239b39118dc5d86c39bb131fb325804f5fe580a8f",
+    "services/detection/rules.py": "616f716e3f535f01d04c75d179d72969d47a671df77f1073ac80556ad13de183",
+    "services/events/importing.py": "42b44be95127c7e25d8f8c49141bbad7d7eb63ba4b00229eae4899c785c05247",
+    "services/events/models.py": "becb97af9484f7e2457a0477c6a714ebfd80263be98b173c6678dc1545fc2669",
+    "services/storage/security_events.py": "f2fcdc4f2fb2153b4ce899bfacdf654d80782314e77cbe0791e855b5d4ae897f",
+    "services/storage/sqlite.py": "d9fb8535d049478a57fc95664d0fbfaaaf2757bf1b40482c5bd8b1d642ff30e0"
+  },
+  "sqlite_version": "3.40.1"
+}

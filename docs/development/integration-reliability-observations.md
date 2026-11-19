@@ -24,6 +24,7 @@ exclude.
 | Three old SQLite initializers upgrade to current | Actual old/current adapters and temporary files | Positive sampled upgrade/preservation evidence, with package-loader and durability limits stated. |
 | Best-effort callbacks versus automatic catch-up | Source plus existing passing failure/replay cases | Acceptance counters and isolation do not establish complete automatic retry or detection success. |
 | Distinct alert calls arrive out of time order | Actual overlapping SQLite admission and explicit retry | First request can return unavailable; cross-backend execution and admission/retry policy remain unresolved. |
+| Accepted NUL in service metadata | Real validator, SQLite SQL and default rules | Observed false AUTH-001 grouping on SQLite 3.40.1; PostgreSQL JSONB compatibility/execution remains a separate gate. |
 
 ## 1. One deeply invalid JSON record discards a host collection batch
 
@@ -375,25 +376,100 @@ Do not remove the clock guard or introduce immediate-send fallback just to make
 the new scenario pass. No production fix or additional mutation campaign is
 authorized or applied by this observation.
 
+## 10. Accepted NUL characters break SQLite service isolation
+
+**Verified through real canonical JSONL validation, actual SQLite queries and
+all default detection rules on host SQLite 3.40.1.** Two tiny five-event fixtures
+have the same account, source, collector, target and UTC window. Each has five
+semantically distinct service strings, only one exactly `ssh`. The control uses
+ordinary suffix separators. The second replaces four separators with embedded
+NUL characters, serialized as `\u0000` in JSON. Both pass the unchanged canonical
+validator, and storage/get readback preserves each original service exactly.
+
+| Fixture | Distinct canonical service values | Actual plain `ssh` events | SQL `service='ssh'` matches | Default findings |
+|---|---:|---:|---:|---|
+| Clean distinct services | 5 | 1 | 1 | None, as expected |
+| Four NUL-suffixed variants plus `ssh` | 5 | 1 | 5 | One AUTH-001 with all five events as evidence |
+
+The [canonical model](../../services/events/models.py#L45) permits these finite
+JSON strings. The [repository filter](../../services/storage/security_events.py)
+uses the adapter's [json_extract expression](../../services/storage/sqlite.py#L28).
+In the observed SQLite version, extracting these values truncates at the NUL
+character. The real rule consequently combines events that should be separated
+by its exact service grouping. No rule threshold was lowered: the default
+AUTH-001 threshold remains five. This is an observed false grouping/finding
+under the application's documented rule contract, not an estimated population
+false-positive rate.
+
+[json-service-isolation-observation.json](integration-reliability-observations/json-service-isolation-observation.json)
+records sizes, input hashes, model readback, SQL match counts, finding/evidence
+counts, SQLite version and unchanged component hashes. Each input is under
+3 KiB. The exact private script is
+`/home/melikecatto/sentinel-acceptance/integration-quality-audit-20261119.8ryedjoq/probe_json_service_isolation.py`.
+The inventory dependency is explicitly `None`: authentication rules never access
+it, and the actual default rules/engine/repositories/driver run. Only aggregate
+optional storage re-exports were bypassed. No runner replies, SQL rows, rules or
+findings were mocked; no socket, source command, login, provider, application edit,
+mutation or load test was involved.
+
+**PostgreSQL must be treated differently.** Its adapter filters by casting the
+whole payload to JSONB. PostgreSQL documents that JSONB rejects escaped NUL and
+invalid Unicode surrogate pairs. [PostgreSQL JSON types](https://www.postgresql.org/docs/current/datatype-json.html)
+The unchanged Python model/JSONL validator accepting a value does not establish
+JSONB compatibility. From that documented restriction and the source cast, an
+activity query on an accepted NUL-containing payload is expected to raise instead
+of truncating it. **That application/database execution has not been performed
+here**; query scope, recovery and effects on later valid records need an actual
+owned PostgreSQL fixture. No SQLite result is presented as PostgreSQL proof.
+
+A sealed six-case observer is prepared, but not executed, at
+`/home/melikecatto/sentinel-acceptance/json-scalar-compatibility-review-20261119.hvg4aay3`.
+It compares clean services, NUL services and an unrelated NUL-containing message
+on both actual backends. Its Python/Bash syntax and nine offline socket/cleanup
+guards passed. It uses the same accepted images, network-none/private-socket
+fixture, 640 MiB combined cap and guarded cleanup. Its review distinguishes
+observation completion from detection correctness. This preparation is not a
+PostgreSQL result or permission to modify/quarantine production records.
+
+**Scope:** the demonstrated entry point is explicit canonical JSONL import.
+The current SSH parser supplies a fixed `service='ssh'` and hashes account text;
+this check does not show a remote SSH client can inject these service values
+through that parser. It does show the accepted canonical input contract and
+actual SQL grouping disagree. Unpaired surrogates, NUL in unrelated message/raw
+metadata fields and backend-specific numeric ranges are additional unexecuted
+input classes, not claimed reproductions.
+
+**Prioritized improvement:** define a backend-compatible Unicode/scalar contract
+at canonical validation, or a query/projection design that can preserve arbitrary
+raw log text without unsafe whole-document JSONB casts or truncated grouping.
+Unsupported values need an explicit rejected/quarantined accounting policy;
+silently replacing characters can change evidence and identity. Add one focused
+malformed-plus-valid isolation contract on each actual backend, checking exact
+query membership, no false finding, unaffected subsequent valid records, reopen
+and replay. Retain the existing clean account/service isolation tests. No model,
+repository, schema, rule or production-data correction has been applied.
+
 ## Priorities and acceptance limits
 
-1. Restore malformed-record isolation with the narrow reviewed parser fix if
+1. Close canonical Unicode/JSON-filter compatibility gaps before treating accepted
+   arbitrary input as safe for detection on either backend.
+2. Restore malformed-record isolation with the narrow reviewed parser fix if
    approved. Keep the valid-record payload oracle and input accounting.
-2. Verify the interruption contract on the isolated PostgreSQL backend, then
+3. Verify the interruption contract on the isolated PostgreSQL backend, then
    review a transaction cleanup fix and its bounded cross-backend regression.
-3. Define the command deadline/owned-descendant cleanup contract and verify it
+4. Define the command deadline/owned-descendant cleanup contract and verify it
    with a finite fixture before claiming strict timeout isolation.
-4. Define preserved source-event/alert identity across replay before relying on
+5. Define preserved source-event/alert identity across replay before relying on
    cooldown as a duplicate-delivery guarantee.
-5. Resolve the distinct-alert stale-time admission contract with a bounded
+6. Resolve the distinct-alert stale-time admission contract with a bounded
    cross-backend test; preserve conservative clock and send protections.
-6. Define stage acceptance and automatic retry/catch-up responsibilities; source
+7. Define stage acceptance and automatic retry/catch-up responsibilities; source
    success and canonical acceptance do not prove successful detection/history.
-7. Address the larger architectural finding-to-alert boundary before promising
+8. Address the larger architectural finding-to-alert boundary before promising
    automatic security notifications. A saved finding is not a delivered alert.
-8. Decide the command-response audience policy and cover actual adapter routing
+9. Decide the command-response audience policy and cover actual adapter routing
    before describing actor allowlists as complete platform access acceptance.
-9. Plan separately approved process-death and sustained-ingestion acceptance.
+10. Plan separately approved process-death and sustained-ingestion acceptance.
    These observations do not certify crash recovery, throughput, latency or
    representative detection precision/recall.
 

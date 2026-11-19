@@ -132,7 +132,8 @@ Result SHA-256:
 ## Additional unchanged-source observations
 
 The [bounded reliability observations](integration-reliability-observations.md)
-separate actual parser/SQLite/concurrency reproductions from source-based recovery
+separate actual parser/SQLite/concurrency and NUL-service false-grouping
+reproductions from source-based recovery
 and response-audience limits. They also record finite subprocess/replay-identity
 checks and positive PostgreSQL-history/actual historical SQLite-upgrade evidence.
 No production fix has been applied. The parser's exact narrow proposal awaits

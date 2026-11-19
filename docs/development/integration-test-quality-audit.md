@@ -23,6 +23,16 @@ This deepens the [existing suite audit](test-suite-audit-20261119.md). It audits
 
 **No production code, existing tests or CI configuration was changed. No load test, mutation test, new database/container, real notification or live collector was started for this audit.**
 
+Later bounded checks on the unchanged source found additional concrete limits:
+malformed JSON can discard an otherwise valid host batch; SQLite control-flow
+interruption can leave a reusable transaction open; overlapping queue admission
+can return unavailable; and accepted NUL service values produced an incorrect
+AUTH-001 grouping on SQLite 3.40.1. The
+[reliability observations](integration-reliability-observations.md) separate
+actual reproductions from PostgreSQL hypotheses, operational scope and pending
+owner decisions. These findings are not claims that a remote client exploited
+the running system, and they do not change the baseline classification counts.
+
 ### Evidence and limitations
 
 Verified: AST/source inspection of all 419 definitions, recursively resolved test helpers/properties and backend-specific fixtures; review of the affected application implementations; comparison with the existing unchanged source and previously completed timing/coverage artifacts. The earlier measurement recorded three complete normal runs plus one line-traced run, each **973 passed, zero skipped**, and successful guarded cleanup. These are reused measurements, not a claim that this audit reran the suite. The existing **90.62% application executable-line coverage** remains evidence for this unchanged commit, not an end-to-end success rate; an absent feature such as finding-to-alert forwarding has no implementation lines for that metric to uncover.
