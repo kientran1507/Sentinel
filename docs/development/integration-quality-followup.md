@@ -41,6 +41,36 @@ Sanitized result SHA-256:
 The private execution review and raw reports are retained at
 `/home/melikecatto/sentinel-acceptance/integration-quality-followup-20261119.ahc7o7pz`.
 
+## Labelled SSH corpus accepted on 19 November 2026
+
+One additional [composition test](../../tests/test_labelled_ssh_corpus.py)
+consumes a [hand-labelled fixture corpus](../../tests/fixtures/labelled-ssh-policy-corpus.json):
+nine scenarios, 41 raw lines, 35 accepted events, five ignored records and one
+rejected malformed line. The real host parser, canonical storage, default
+authentication rules, finding evidence and complete-table reopen/replay all run
+on disposable SQLite. The source runner returns fixture text; no journal,
+listener, SSH login or network is used.
+
+The scenarios cover below-threshold failures, same-source and distributed
+positives, successful logins, different-account isolation, equivalent IPv6
+spellings, wrong journal-process origin, malformed-plus-valid input and an attack
+split across fixed UTC buckets. That last case intentionally produces no finding
+under the documented policy: it records a coverage limit rather than calling
+the input benign. These curated cases do not establish a population false-positive
+or false-negative rate.
+
+Parser-only counts passed locally. The subsequent isolated accepted-image
+regression passed **980/980 tests**, including the same **332 PostgreSQL cases**,
+with zero errors/failures/skips and successful guarded cleanup. Existing tests,
+production code and schemas remain unchanged. The review is retained at
+`/home/melikecatto/sentinel-acceptance/labelled-ssh-corpus-20261119.kbmskjxv`.
+
+Result SHA-256:
+
+```text
+1d2e2da7a713a97e3699ff928fb2eca345d95c6d5ca8e472e32bb80f9e7ce1b7
+```
+
 ## Clarification of the subprocess recommendation
 
 The original audit recommended narrowing a broad exception assertion to

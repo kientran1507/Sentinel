@@ -104,6 +104,13 @@ and [integration audit](development/integration-test-quality-audit.md) retain th
 973-case baseline and its measured limits. Finding-to-notification forwarding,
 an automatic dispatch worker and production activation remain unimplemented.
 
+A nine-scenario [labelled SSH corpus](development/integration-quality-followup.md)
+now checks raw-record parser-to-finding composition, malformed input, source/account
+isolation, IPv6 normalization, default thresholds and full replay. Its isolated
+regression passed **980 tests**, including **332 PostgreSQL cases**, with no
+errors/failures/skips and successful cleanup. It explicitly records the fixed-window
+boundary limitation and supplies no population accuracy or live-service guarantee.
+
 - Single Python runtime: ZTE H3601P collection, presence tracking, typed device events, alert rules, and Discord/Telegram notifications and commands.
 - Separate ARP/ICMP discovery helper with optional hostname enrichment and persistence.
 - SQL repositories for legacy device records, assets, address summaries, separate assignment intervals, observations, device events, and alerts.

@@ -1,0 +1,479 @@
+{
+  "schema_version": 1,
+  "provenance": "Hand-labelled synthetic OpenSSH/journal-shaped records; no genuine journal export, live source or production data.",
+  "policy_reference": "docs/monitoring/detection-rules.md AUTH-001=5 failures, AUTH-002=3 distinct sources, fixed 300-second UTC windows",
+  "network_scope": "lab",
+  "collector": "fixture-host",
+  "target_ip": "198.51.100.5",
+  "target_port": 22222,
+  "scenarios": [
+    {
+      "name": "four_mistyped_passwords",
+      "label": "below-policy-threshold",
+      "notes": "Four failures from one source/account are deliberately below the documented AUTH-001 threshold.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50002 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-3",
+          "__REALTIME_TIMESTAMP": "1795046463000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50003 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 4,
+        "ignored": 0,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [],
+        "evidence_per_rule": {}
+      }
+    },
+    {
+      "name": "five_same_source_failures",
+      "label": "policy-positive",
+      "notes": "Five failures in one documented UTC bucket require one AUTH-001 finding.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50002 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-3",
+          "__REALTIME_TIMESTAMP": "1795046463000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50003 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-4",
+          "__REALTIME_TIMESTAMP": "1795046464000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50004 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 5,
+        "ignored": 0,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [
+          "AUTH-001"
+        ],
+        "evidence_per_rule": {
+          "AUTH-001": 5
+        }
+      }
+    },
+    {
+      "name": "routine_successes_are_not_failures",
+      "label": "benign-control",
+      "notes": "Successful logins must not contribute to authentication-failure rules.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Accepted password for ops-test from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Accepted password for ops-test from 192.0.2.21 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Accepted password for ops-test from 192.0.2.21 port 50002 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-3",
+          "__REALTIME_TIMESTAMP": "1795046463000000",
+          "MESSAGE": "Accepted password for ops-test from 192.0.2.21 port 50003 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-4",
+          "__REALTIME_TIMESTAMP": "1795046464000000",
+          "MESSAGE": "Accepted password for ops-test from 192.0.2.21 port 50004 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 5,
+        "ignored": 0,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [],
+        "evidence_per_rule": {}
+      }
+    },
+    {
+      "name": "three_distinct_sources_same_account",
+      "label": "policy-positive",
+      "notes": "Three sources target the same account; each contributes one representative to AUTH-002.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Failed publickey for ops-test from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Failed publickey for ops-test from 192.0.2.22 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Failed publickey for ops-test from 192.0.2.23 port 50002 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 3,
+        "ignored": 0,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [
+          "AUTH-002"
+        ],
+        "evidence_per_rule": {
+          "AUTH-002": 3
+        }
+      }
+    },
+    {
+      "name": "different_accounts_must_not_merge",
+      "label": "isolation-control",
+      "notes": "Five errors against different accounts must not be combined under either authentication policy.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Failed password for ops-test-0 from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Failed password for ops-test-1 from 192.0.2.21 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Failed password for ops-test-2 from 192.0.2.21 port 50002 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-3",
+          "__REALTIME_TIMESTAMP": "1795046463000000",
+          "MESSAGE": "Failed password for ops-test-3 from 192.0.2.21 port 50003 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-4",
+          "__REALTIME_TIMESTAMP": "1795046464000000",
+          "MESSAGE": "Failed password for ops-test-4 from 192.0.2.21 port 50004 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 5,
+        "ignored": 0,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [],
+        "evidence_per_rule": {}
+      }
+    },
+    {
+      "name": "equivalent_ipv6_spellings_are_one_source",
+      "label": "isolation-control",
+      "notes": "Two IPv6 spellings of one address plus one IPv4 address are two distinct sources, not three.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Failed password for ops-test from 2001:db8::1 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Failed password for ops-test from 2001:0db8:0:0:0:0:0:1 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50002 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 3,
+        "ignored": 0,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [],
+        "evidence_per_rule": {}
+      }
+    },
+    {
+      "name": "logger_cannot_supply_sshd_outcomes",
+      "label": "origin-control",
+      "notes": "An ssh-shaped message from the wrong journal process must be ignored.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "logger",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "logger",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "logger",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50002 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "logger",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-3",
+          "__REALTIME_TIMESTAMP": "1795046463000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50003 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "logger",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-4",
+          "__REALTIME_TIMESTAMP": "1795046464000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50004 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 0,
+        "ignored": 5,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [],
+        "evidence_per_rule": {}
+      }
+    },
+    {
+      "name": "malformed_line_does_not_hide_valid_attack",
+      "label": "malformed-control",
+      "notes": "One invalid line is rejected while the following five valid failures still produce a finding.",
+      "records": [
+        "fixture-private-canary-invalid-json",
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046460000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046461000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046462000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50002 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-3",
+          "__REALTIME_TIMESTAMP": "1795046463000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50003 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-4",
+          "__REALTIME_TIMESTAMP": "1795046464000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50004 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 5,
+        "ignored": 0,
+        "rejected": 1,
+        "status": "partial",
+        "rule_ids": [
+          "AUTH-001"
+        ],
+        "evidence_per_rule": {
+          "AUTH-001": 5
+        }
+      }
+    },
+    {
+      "name": "attack_split_across_fixed_buckets",
+      "label": "documented-policy-limit",
+      "notes": "Five failures straddling the fixed UTC window intentionally remain below threshold in each bucket. This is a declared coverage limit, not evidence that the input is benign.",
+      "records": [
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-0",
+          "__REALTIME_TIMESTAMP": "1795046690000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50000 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-1",
+          "__REALTIME_TIMESTAMP": "1795046695000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50001 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-2",
+          "__REALTIME_TIMESTAMP": "1795046700000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50002 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-3",
+          "__REALTIME_TIMESTAMP": "1795046705000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50003 ssh2"
+        },
+        {
+          "_SYSTEMD_UNIT": "ssh.service",
+          "_COMM": "sshd",
+          "_MACHINE_ID": "cccccccccccccccccccccccccccccccc",
+          "__CURSOR": "labelled-synthetic-4",
+          "__REALTIME_TIMESTAMP": "1795046710000000",
+          "MESSAGE": "Failed password for ops-test from 192.0.2.21 port 50004 ssh2"
+        }
+      ],
+      "expected": {
+        "event_count": 5,
+        "ignored": 0,
+        "rejected": 0,
+        "status": "available",
+        "rule_ids": [],
+        "evidence_per_rule": {}
+      }
+    }
+  ]
+}
