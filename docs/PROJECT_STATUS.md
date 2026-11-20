@@ -2,6 +2,18 @@
 
 Implementation review snapshot: 2026-11-10; bounded Pi acceptance closeout: 2026-11-17. This page records implementation and acceptance boundaries, not deployment certification or a fixed test count.
 
+## Current development branch
+
+The router reliability changes keep positive sightings during partial LAN/WLAN polls, report missing visibility
+and suspend offline counting until a complete snapshot arrives. For HTTPS routers, startup and manual refresh now
+verify the certificate by default. The optional `presence-cooldown` runtime mode limits repeated device messages
+and preserves their history across restart. Security findings remain in the operator inbox.
+The 990-case disposable regression passed with 333 PostgreSQL executions and zero skips. The notification scenario
+recorded all twenty offline/recovery transitions and sent two fixture messages to each destination across a runtime
+restart. SQLite backup and PostgreSQL dump/restore rehearsals recovered the synthetic inventory, finding, evidence,
+incident timeline and pending job. The SQLite embedded-NUL grouping regression is backend-specific.
+See [router trust](architecture/networking.md) and [notification configuration](monitoring/alerts.md#device-reconnect-notifications).
+
 ## Milestone Position
 
 Milestones 1 and 2 have completed implementation acceptance. Milestone 3 completed bounded detection-engine acceptance on 2026-11-17: all seven planned rule IDs, a registry, durable findings/evidence, configurable fixed windows, deduplication, and audited operator resolution. Genuine SSH and local TCP labs and the owner-approved equivalent user-space gateway policy passed, alongside isolated operational faults and replay. Current inputs include startup/discovery sightings, collector failures, and explicit canonical activity imports. Kernel firewall, LAN/IDS, sustained capacity and production outage certification remain outside this acceptance. [Pi results](development/milestone-3-pi-acceptance-20261117.md), [detection architecture](architecture/detection-engine.md)

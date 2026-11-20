@@ -299,6 +299,18 @@ class ActivityDetectionContract:
 
 
 class TestSQLiteActivity(ActivityDetectionContract, unittest.TestCase):
+    def test_service_filter_preserves_embedded_nul_in_legacy_payloads(self):
+        runtime = RuntimePersistence(self.storage, network_scope="lab")
+        for i in range(5):
+            service = "ssh" if i == 4 else f"ssh\0variant-{i}"
+            event = activity(f"failure-{i}", kind=SecurityEventType.AUTHENTICATION_FAILURE,
+                             metadata={"service": service, "account": "fixture"})
+            runtime.ingest_security_event(event)
+            self.assertEqual(runtime.security_events.get(event.event_id), event)
+        self.assertEqual([e.event_id for e in runtime.security_events.query(service="ssh")], ["failure-4"])
+        self.assertEqual([e.event_id for e in runtime.security_events.query(service="ssh\0variant-1")], ["failure-1"])
+        self.assertEqual(runtime.findings.query(rule_id="AUTH-001"), [])
+
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

@@ -63,12 +63,12 @@ class RuntimePersistence:
             except Exception as exc:
                 logger.error("Failed to persist device: error=%s", type(exc).__name__)
 
-    def ingest_security_event(self, event: SecurityEvent) -> SecurityEvent:
+    def ingest_security_event(self, event: SecurityEvent, *, on_rule_error=None) -> SecurityEvent:
         """Accept explicit scoped evidence. Import callers own ingestion errors."""
         if not isinstance(event, SecurityEvent) or event.network_scope != self.assets.network_scope:
             raise ValueError("ingested event must match the configured scope")
         saved = self.security_events.save(event)
-        self._detect(saved)
+        self._detect(saved, on_rule_error=on_rule_error)
         return saved
 
     def persist_event(self, event: DeviceEvent) -> None:
@@ -120,10 +120,15 @@ class RuntimePersistence:
             return
         self._detect(saved)
 
-    def _detect(self, event: SecurityEvent) -> None:
+    def _detect(self, event: SecurityEvent, *, on_rule_error=None) -> None:
         try:
-            self.detection_engine.process(event)
+            if on_rule_error is None:
+                self.detection_engine.process(event)
+            else:
+                self.detection_engine.process(event, on_rule_error=on_rule_error)
         except Exception as exc:
+            if on_rule_error is not None:
+                on_rule_error(event, None)
             logger.error("Detection dispatch failed: error=%s", type(exc).__name__)
 
     def persist_discovery_observations(self, devices: Iterable[DiscoveredDevice], *, collector: str = "network_discovery") -> None:

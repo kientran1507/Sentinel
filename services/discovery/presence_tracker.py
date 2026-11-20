@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timezone
 from typing import List
 
-from services.discovery.models import DeviceEvent, DeviceEventType, ZTEDevice
+from services.discovery.models import DeviceEvent, DeviceEventType, PartialRouterList, ZTEDevice
 from services.discovery.device_registry import DeviceRegistry
 
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ class PresenceTracker:
                 dev.first_seen = now
                 dev.last_seen = now
                 self.registry.mark_seen(dev)
-            self.has_baseline = True
+            self.has_baseline = not isinstance(snapshot, PartialRouterList)
             logger.info("Established baseline with %d devices", len(snapshot))
             return []
 
@@ -86,6 +86,12 @@ class PresenceTracker:
                 # Update last_seen and increment success count
                 existing.last_seen = now
                 self.registry.mark_seen(existing)
+
+                # Learning an identity field for the first time is enrichment.
+                for field in ("ip_address", "hostname", "connection_type"):
+                    observed = getattr(dev, field)
+                    if observed and not getattr(existing, field):
+                        setattr(existing, field, observed)
 
                 device_events: List[DeviceEvent] = []
                 changed = False
@@ -168,6 +174,9 @@ class PresenceTracker:
                     self.registry.upsert(existing)
 
                 events.extend(device_events)
+
+        if isinstance(snapshot, PartialRouterList):
+            return events
 
         # 3. Process missing devices (offline debouncer)
         for existing in self.registry.get_all():

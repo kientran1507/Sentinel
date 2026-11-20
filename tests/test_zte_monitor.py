@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from services.discovery.models import ZTEDevice
 from services.discovery.device_registry import DeviceRegistry
@@ -15,6 +15,57 @@ class TestZTEMonitor(unittest.TestCase):
     def setUp(self):
         self.registry = DeviceRegistry()
         self.tracker = PresenceTracker(self.registry, offline_threshold=3)
+
+    def test_wireless_list_outage_preserves_sightings_and_never_marks_device_offline(self):
+        from services.discovery.zte_h3601p_client import ZTEH3601PClient
+
+        client = ZTEH3601PClient("http://fixture.invalid", "fixture", "fixture")
+        wired = "02:00:00:00:00:01"
+        wireless = "02:00:00:00:00:02"
+        state = {"wlan": wireless}
+
+        def router_reply(tag):
+            if tag.startswith("dhcp4s"):
+                return "<OBJ_DHCPHOSTINFO_ID/>"
+            mac = wired if tag.startswith("accessdev_landevs") else state["wlan"]
+            if mac is None:
+                raise TimeoutError()
+            if not mac:
+                return "<OBJ_ACCESSDEV_ID/>"
+            return ("<OBJ_ACCESSDEV_ID><Instance><ParaName>MACAddr</ParaName>"
+                    f"<ParaValue>{mac}</ParaValue><ParaName>HostName</ParaName>"
+                    "<ParaValue>fixture</ParaValue></Instance></OBJ_ACCESSDEV_ID>")
+
+        monitor = ZTEMonitor(client)
+        with patch.object(client, "_execute_authenticated_request", side_effect=RuntimeError("404")), \
+                patch.object(client, "_fetch_menu_data_with_views", side_effect=router_reply):
+            self.assertEqual(monitor.poll_once(), [])
+            state["wlan"] = None
+            for _ in range(3):
+                self.assertEqual(monitor.poll_once(), [])
+                self.assertEqual(monitor.health.snapshot().state, "degraded")
+            self.assertEqual(monitor.registry.consecutive_success[wired], 4)
+            self.assertEqual(monitor.registry.consecutive_missed[wireless], 0)
+            state["wlan"] = wireless
+            self.assertEqual(monitor.poll_once(), [])
+            self.assertEqual(monitor.health.snapshot().state, "healthy")
+            state["wlan"] = ""
+            for _ in range(2):
+                self.assertEqual(monitor.poll_once(), [])
+            self.assertEqual([e.event_type.value for e in monitor.poll_once()], ["DEVICE_OFFLINE"])
+            state["wlan"] = wireless
+            self.assertEqual([e.event_type.value for e in monitor.poll_once()], ["DEVICE_ONLINE"])
+
+    def test_first_known_fields_enrich_without_a_change_alert(self):
+        mac = "02:00:00:00:00:03"
+        self.tracker.update([ZTEDevice(mac)])
+        device = ZTEDevice(mac, ip_address="192.0.2.3", hostname="lamp", connection_type="wlan")
+        self.assertEqual(self.tracker.update([device]), [])
+        stored = self.registry.get(mac)
+        self.assertEqual((stored.ip_address, stored.hostname, stored.connection_type),
+                         (device.ip_address, device.hostname, device.connection_type))
+        device.hostname = "new-name"
+        self.assertEqual([e.event_type.value for e in self.tracker.update([device])], ["HOSTNAME_CHANGED"])
 
     def test_mac_normalization(self):
         # Verification of MAC normalization formats

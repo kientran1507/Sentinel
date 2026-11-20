@@ -7,7 +7,7 @@ path and are reviewed through commands. A stored finding does not automatically
 enter the presence-alert pipeline shown here. See the
 [detection runtime boundary](../architecture/detection-engine.md#runtime-boundary).
 
-The first successful monitor snapshot establishes a baseline. The default alert rules apply to subsequent transitions:
+The first complete monitor snapshot establishes a baseline. A partial router snapshot can confirm presence and cannot increment offline counters. The default alert rules apply to subsequent transitions:
 
 | Event | Alert | Severity |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ resend is enabled. These changes are not deployed to the accepted running image.
 
 An [explicit outbox](../development/milestone-4-outbox.md) adds frozen message
 snapshots, logical destination identity, atomic claims and bounded dispatch in
-development. It is not selected by normal CLI startup or connected to a scheduler.
+development. Selecting `presence-cooldown` connects it to the runtime dispatch loop.
 Generic transport errors stop as uncertain; real adapters have not been changed
 to claim guaranteed non-acceptance for retries. Tests use fixture senders only.
 
@@ -56,20 +56,29 @@ The [queue-only intake slice](../development/milestone-4-queue-intake.md) adds a
 explicit programmatic `create_runtime(queued_delivery=...)` option for integration
 tests. It reuses live/durable history and selects queue admission instead of
 immediate senders. Suppression or unavailable storage never falls back to sending.
-Receipts mean admission, not delivery. Normal CLI startup remains immediate,
-and no dispatch worker or real remote binding is configured.
+Receipts mean admission, not delivery. The default CLI mode uses immediate sending. The following opt-in mode combines admission and dispatch.
 
 Separate [destination dispatch pacing](../development/milestone-4-dispatch-cadence.md)
 limits claim reservations for already admitted jobs. Its development policy uses
 a ten-second interval and one in-flight claim per configured logical destination,
 including across independent workers and restarts. This is not a shared-account
-provider API quota. No cadence profile, sender or scheduler is activated.
+provider API quota. Cooldown mode configures pacing for its own destinations.
 
 [Explicit remote adapters](../development/milestone-4-remote-delivery.md) add
 immutable recipient checks, conservative retry/uncertain outcomes and persistent
 shared provider waits/blocks. Their transports are tested only with synthetic
-responses. They are not added to environment-based immediate sending or startup;
-no live credentials or external API verification is used in these tests.
+responses. The `presence-cooldown` mode pins configured recipients at startup and verifies their identity again before each send.
+
+### Device reconnect notifications
+
+Set `SENTINEL_NOTIFICATION_MODE=presence-cooldown` in the configuration for a future rollout.
+Discord requires both the webhook and its expected numeric channel ID. Telegram requires the bot token and numeric chat ID.
+The runtime keeps device transitions in history, admits the first offline and first recovery per device and destination,
+and suppresses repeats of each for ten minutes. Existing severity, queue capacity and rate limits still apply.
+The main loop services one due job per configured destination per sweep. An interrupted or ambiguous send stays available
+for inspection through `/outbox`; a restart preserves the timer and pending jobs. A change to an already pinned recipient
+fails configuration. Falling back to `immediate` stops queue processing and bypasses the cooldown for new alerts.
+Security findings stay in `/findings`.
 
 ```text
 sentinel notification test --provider discord

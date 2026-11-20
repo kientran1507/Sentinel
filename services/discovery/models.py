@@ -48,6 +48,14 @@ class ZTEObservation:
     metadata: Dict[str, Any] = field(default_factory=dict)
 
 
+class PartialRouterList(list):
+    """Positive sightings from a poll with incomplete router visibility."""
+
+    def __init__(self, sightings, missing_lists):
+        super().__init__(sightings)
+        self.missing_lists = tuple(missing_lists)
+
+
 @dataclass
 class ZTEDevice:
     mac_address: str

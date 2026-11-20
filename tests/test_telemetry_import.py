@@ -97,6 +97,23 @@ class TestTelemetryImport(unittest.TestCase):
         finally:
             storage.close()
 
+    def test_apply_returns_failure_and_identifies_saved_event_and_failed_rule(self):
+        self.write_events([activity("retained")])
+        storage = SQLiteStorage(self.directory / "partial-evaluation.db")
+        with patch("scripts.sentinel.load_dotenv"), patch("scripts.sentinel.get_storage_backend", return_value="sqlite"), \
+                patch("scripts.sentinel.SQLiteStorage", return_value=storage), \
+                patch("services.detection.ActivityRule.evaluate", side_effect=ValueError("private-detail")):
+            output = StringIO()
+            self.assertEqual(main(["ingest", str(self.path), "--scope", "lab", "--apply"], output=output), 1)
+        errors = [json.loads(line) for line in output.getvalue().splitlines() if line.startswith("{")]
+        self.assertEqual({row["event_id"] for row in errors}, {"retained"})
+        self.assertEqual({row["rule_id"] for row in errors}, {"AUTH-001", "AUTH-002", "NET-001", "NET-002", "NET-003"})
+        self.assertIn("Accepted 1 canonical events. Detection errors: 5", output.getvalue())
+        self.assertNotIn("private-detail", output.getvalue())
+        storage.initialize()
+        self.addCleanup(storage.close)
+        self.assertIsNotNone(SecurityEventRepository(storage).get("retained"))
+
     def test_apply_reports_partial_conflict_and_closes_storage(self):
         first, conflict = activity("first"), activity("conflict")
         storage = SQLiteStorage(self.directory / "partial.db")

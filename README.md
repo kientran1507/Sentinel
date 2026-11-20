@@ -21,8 +21,7 @@ additive schema changes are not deployed to the accepted running image.
 [notification history and validation](docs/development/milestone-4-delivery-history.md)
 
 An [explicit durable outbox](docs/development/milestone-4-outbox.md) now supports
-offline-tested controlled dispatch. It is not wired into runtime sending or a
-background scheduler; production continues to use the accepted image unchanged.
+offline-tested controlled dispatch. The development runtime can now send admitted presence alerts when the owner explicitly selects the cooldown mode described below.
 Its [admission controls](docs/development/milestone-4-notification-policy.md) now
 enforce severity, queue capacity and repeated-alert budgets with durable decisions.
 [Queue inspection](docs/development/milestone-4-outbox-inspection.md) adds scoped
@@ -43,7 +42,7 @@ with no skips. Normal CLI startup remains immediate.
 [Pinned remote adapters](docs/development/milestone-4-remote-delivery.md) now add
 explicit recipient checks, shared cooldowns and conservative provider outcomes.
 Their isolated regression passed all 973 tests, including 332 PostgreSQL cases,
-with no skips. No adapter or worker is activated.
+with no skips. The optional cooldown mode uses these adapters.
 
 Use Python 3.10 or later, as required by the package metadata. Pi acceptance used Python 3.11; full runtime validation on Python 3.10 and other interpreter/dependency combinations remains separate.
 
@@ -66,6 +65,9 @@ The installed `sentinel start` command is equivalent. The runtime loads the repo
 | Variable | Use |
 | --- | --- |
 | `ZTE_ROUTER_URL` | Router base URL |
+| `ZTE_VERIFY_TLS`, `ZTE_CA_FILE` | HTTPS verifies the router certificate by default. Supply a trusted PEM CA file for a private certificate authority. |
+| `SENTINEL_NOTIFICATION_MODE` | Defaults to `immediate`. Select `presence-cooldown` to dispatch admitted alerts with persistent ten-minute repeat limits. |
+| `DISCORD_EXPECTED_CHANNEL_ID` | Numeric channel ID required for Discord in cooldown mode. |
 | `ZTE_USERNAME`, `ZTE_PASSWORD` | Required router credentials |
 | `ZTE_RSA_PUBLIC_KEY` | Optional RSA public key; literal newline escapes are supported by the runtime loader |
 | `SENTINEL_STORAGE_BACKEND` | `sqlite` or `postgresql`; defaults to `sqlite` |

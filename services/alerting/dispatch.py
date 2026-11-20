@@ -1,4 +1,5 @@
 """Explicit bounded dispatch, never registered as a runtime/background worker."""
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from types import MappingProxyType
@@ -6,6 +7,9 @@ from types import MappingProxyType
 from services.alerting.outbox import OutboxJob, destination_label
 from services.detection.models import required_text
 from .transport import RemoteBinding, TransportFeedback, RetryableSendError, RejectedSendError, UncertainSendError
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -68,6 +72,17 @@ class OutboxDispatcher:
         if saved is None:
             raise RuntimeError("dispatch completion is unavailable")
         return DispatchResult(saved, True)
+
+    def poll_configured_destinations(self):
+        """Give each configured destination one turn, independently of other queues."""
+        for label in self.destinations:
+            try:
+                now = self.clock()
+                self.repository.expire_claims(network_scope=self.scope, destination=label, now=now)
+                for job in self.repository.due(network_scope=self.scope, destination=label, now=now, limit=1):
+                    self.dispatch_one(job.job_id)
+            except Exception as exc:
+                logger.error("Dispatch poll failed: destination=%s error=%s", label, type(exc).__name__)
 
     def dispatch_due(self, *, limit=5):
         candidates = self.repository.due(network_scope=self.scope, now=self.clock(), limit=limit)

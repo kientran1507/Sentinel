@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from typing import Callable, List, Optional
 
-from services.discovery.models import DeviceEvent
+from services.discovery.models import DeviceEvent, PartialRouterList
 from services.discovery.event_bus import EventBus
 from services.discovery.zte_h3601p_client import ZTEH3601PClient
 from services.discovery.zte_collector import ZTECollector
@@ -76,6 +76,13 @@ class ZTEMonitor:
                     self.event_bus.publish(event)
 
             timestamp = datetime.now(timezone.utc)
+            if isinstance(snapshot, PartialRouterList):
+                stage = "missing_" + "_".join(snapshot.missing_lists)
+                health = self.health.record_failure(timestamp, time.monotonic() - started,
+                                                   "IncompleteRouterSnapshot", stage)
+                self._report_health(CollectorHealthEvent("error", timestamp, health))
+                logger.warning("ZTE poll incomplete: %s", stage)
+                return events
             health, recovered = self.health.record_success(timestamp, max(0.0, time.monotonic() - started))
             if recovered:
                 self._report_health(CollectorHealthEvent("recovered", timestamp, health))

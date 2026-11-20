@@ -4,7 +4,7 @@ import logging
 from typing import Dict, List, Optional
 from datetime import datetime, timezone
 
-from services.discovery.models import ZTEDevice, ZTEObservation
+from services.discovery.models import PartialRouterList, ZTEDevice, ZTEObservation
 from services.discovery.zte_h3601p_client import ZTEH3601PClient
 
 logger = logging.getLogger(__name__)
@@ -145,4 +145,6 @@ class ZTECollector:
                 )
 
         self.last_observations = tuple(observations)
+        if isinstance(mesh_clients, PartialRouterList):
+            return PartialRouterList(devices_by_mac.values(), mesh_clients.missing_lists)
         return list(devices_by_mac.values())

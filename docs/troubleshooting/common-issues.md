@@ -32,6 +32,6 @@ For historical queries, use one filter at a time; filters do not combine. Discor
 
 Outbound Discord uses `DISCORD_WEBHOOK_URL`; Telegram uses `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. A command bot being connected does not verify outbound notification configuration.
 
-Router polling needs `ZTE_ROUTER_URL`, `ZTE_USERNAME`, `ZTE_PASSWORD`, and optionally `ZTE_RSA_PUBLIC_KEY`. A failed collection does not mark all devices offline. The integrated client disables TLS verification; no runtime environment switch changes that behavior.
+Router polling needs `ZTE_ROUTER_URL`, `ZTE_USERNAME`, `ZTE_PASSWORD`, and optionally `ZTE_RSA_PUBLIC_KEY`. A failed collection does not mark all devices offline. For HTTPS trust failures, check the router hostname and supply the trusted router CA via `ZTE_CA_FILE`. An unavailable LAN/WLAN fallback list marks the poll degraded and pauses absence decisions.
 
 Inspect logs without publishing credentials or collected network data. See [setup](../development/contributing.md) and [monitoring](../monitoring/monitoring.md).

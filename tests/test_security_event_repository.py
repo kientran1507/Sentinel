@@ -22,6 +22,24 @@ from services.storage.base import StorageInitializationError
 
 
 class SecurityEventRepositoryContract:
+    def test_interrupted_write_cannot_commit_on_connection_reuse(self):
+        observer = self.independent_storage()
+
+        def count(storage):
+            with storage.transaction() as connection:
+                return connection.execute("SELECT COUNT(*) AS n FROM security_events").fetchone()["n"]
+
+        event = self.security_event()
+        self.security_events.save(event)
+        for interruption in (KeyboardInterrupt, SystemExit):
+            with self.subTest(interruption=interruption), self.assertRaises(interruption):
+                with self.storage.transaction() as connection:
+                    connection.execute("DELETE FROM security_events WHERE event_id=?", (event.event_id,))
+                    raise interruption()
+            self.assertEqual(count(observer), 1)
+            self.assertEqual(count(self.storage), 1)
+            self.assertEqual(count(observer), 1)
+
     def overlapping_event_saves(self, first, second):
         repositories = (self.security_events, SecurityEventRepository(self.independent_storage()))
         barrier = Barrier(2)

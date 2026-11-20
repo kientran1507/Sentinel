@@ -14,6 +14,9 @@ Sentinel opens no inbound HTTP listener or fixed application service port.
 
 ARP needs packet access and cannot discover across routers; Windows may require a suitable packet-capture driver. ICMP can be blocked. Hostname enrichment is opt-in. SQLite needs no database network service.
 
-The integrated ZTE client currently sets `verify_tls=False`; TLS verification is not exposed as a runtime environment option. Keep this implementation detail in mind when selecting the router connection.
+Both integrated startup and device refresh verify HTTPS certificates and router hostnames by default.
+Set `ZTE_CA_FILE` to a PEM trust file and use the hostname on the certificate. Plain HTTP remains supported.
+Existing self-signed deployments should configure trust before upgrading. Explicit `ZTE_VERIFY_TLS=false`
+preserves the old insecure HTTPS behavior when needed. A configured CA requires verification.
 
 Only one Telegram polling consumer should use a token. Discord/Telegram adapters share the monitoring process and normally work behind NAT. There is no REST ingress, reverse-proxy configuration, traffic forwarding, IDS, or firewall enforcement in this implementation.

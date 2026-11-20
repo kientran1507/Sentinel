@@ -12,7 +12,7 @@ ZTEH3601PClient -> ZTECollector -> persistence adapter
                             DeviceEvent -> EventBus -> alerts
 ```
 
-The collector normalizes MACs, merges clients, and retains available interface, parent, connection, RSSI, and wireless metadata. The integrated client uses `sha256_concat` authentication and disables TLS verification.
+The collector normalizes MACs, merges clients, and retains available interface, parent, connection, RSSI, and wireless metadata. The integrated client uses `sha256_concat` authentication and verifies HTTPS by default. Partial LAN/WLAN fallback polls keep positive sightings, report degraded health, and suspend missing-device counts until a complete snapshot arrives.
 
 Successful polls also preserve parsed DHCP/LAN and mesh observations separately from the merged snapshot. Persistence records the reported lease, parent, node, and signal details as canonical evidence after attempting inventory writes. Source differences remain visible; unknown response fields are not copied. Records without a MAC can remain evidence without creating inventory. Partial failed polls clear the transient evidence buffer and do not replay old observations. See [router evidence](../architecture/security-events.md#router-evidence).
 

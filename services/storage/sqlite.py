@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,6 +19,11 @@ PathLike = Union[str, Path]
 SCHEMA_VERSION = 18
 
 
+def _metadata_text(payload, key):
+    value = json.loads(payload)["metadata"].get(key)
+    return value if isinstance(value, str) else None
+
+
 class SQLiteStorage(Storage):
     """SQLite storage with explicit instance-owned lifecycle.
 
@@ -26,7 +32,15 @@ class SQLiteStorage(Storage):
     """
 
     def json_text_expression(self, column: str, field: str) -> str:
-        return f"json_extract({column}, '$.{field}')"
+        native = f"json_extract({column}, '$.{field}')"
+        if column == "payload" and field in {"metadata.service", "metadata.account", "metadata.policy_id"}:
+            # Older JSON1 versions truncate strings at an escaped NUL. Preserve
+            # the fast native path for ordinary records and exact legacy values.
+            key = field.split(".")[1]
+            return (f"CASE WHEN json_type({column}, '$.{field}') = 'text' AND "
+                    rf"instr({column}, '\u0000') > 0 "
+                    f"THEN sentinel_metadata_text({column}, '{key}') ELSE {native} END")
+        return native
 
     def __init__(self, database_path: Optional[PathLike] = None):
         self.database_path = get_database_path() if database_path is None else Path(database_path)
@@ -48,6 +62,7 @@ class SQLiteStorage(Storage):
                     self.database_path.parent.mkdir(parents=True, exist_ok=True)
 
                 connection = sqlite3.connect(str(self.database_path), check_same_thread=False)
+                connection.create_function("sentinel_metadata_text", 2, _metadata_text, deterministic=True)
                 connection.row_factory = sqlite3.Row
                 connection.execute("PRAGMA foreign_keys = ON")
                 connection.execute("BEGIN IMMEDIATE")
@@ -273,7 +288,7 @@ class SQLiteStorage(Storage):
             try:
                 yield connection
                 connection.commit()
-            except Exception:
+            except BaseException:
                 connection.rollback()
                 raise
 

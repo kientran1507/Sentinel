@@ -144,6 +144,26 @@ class OutboxRepository:
         return AdmissionDecision(**({name: row[name] for name in (
             "job_id", "network_scope", "destination", "alert_id", "request_digest", "group_key", "policy_digest", "status", "reason")} | times))
 
+    def configure_admission(self, *, network_scope, destination, provider, now):
+        required_text(network_scope, "network_scope")
+        destination_label(destination)
+        provider_name(provider)
+        with self.storage.transaction() as connection:
+            self._lock_admission_profile(connection, network_scope, destination, provider, aware_utc(now, "now"))
+
+    def _lock_admission_profile(self, connection, network_scope, destination, provider, now):
+        connection.execute("INSERT INTO notification_admission_policies "
+            "(network_scope, destination, provider, policy, last_observed_at) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(network_scope, destination) DO NOTHING",
+            (network_scope, destination, provider, json.dumps(self.admission_policy.to_dict(), sort_keys=True), _time(now)))
+        connection.execute("UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?",
+                           (network_scope, destination))
+        settings = connection.execute("SELECT * FROM notification_admission_policies WHERE network_scope=? AND destination=?",
+                                      (network_scope, destination)).fetchone()
+        if settings["provider"] != provider or AdmissionPolicy.from_dict(json.loads(settings["policy"])) != self.admission_policy:
+            raise OutboxConflictError("destination already has a different provider or admission policy")
+        return settings
+
     def admit(self, *, network_scope, destination, provider, snapshot, created_at, policy=None):
         policy = RetryPolicy() if policy is None else policy
         value = OutboxJob(network_scope, destination, provider, snapshot, policy, created_at, created_at,
@@ -154,16 +174,7 @@ class OutboxRepository:
         group = group_key(network_scope, destination, snapshot)
         profile = admission.to_dict()
         with self.storage.transaction() as connection:
-            connection.execute("INSERT INTO notification_admission_policies "
-                "(network_scope, destination, provider, policy, last_observed_at) VALUES (?, ?, ?, ?, ?) "
-                "ON CONFLICT(network_scope, destination) DO NOTHING",
-                (network_scope, destination, provider, json.dumps(profile, sort_keys=True), _time(value.created_at)))
-            connection.execute("UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?",
-                               (network_scope, destination))
-            settings = connection.execute("SELECT * FROM notification_admission_policies WHERE network_scope=? AND destination=?",
-                                          (network_scope, destination)).fetchone()
-            if settings["provider"] != provider or AdmissionPolicy.from_dict(json.loads(settings["policy"])) != admission:
-                raise OutboxConflictError("destination already has a different provider or admission policy")
+            settings = self._lock_admission_profile(connection, network_scope, destination, provider, value.created_at)
             prior = connection.execute("SELECT * FROM notification_admissions WHERE job_id=? AND network_scope=?",
                                        (value.job_id, network_scope)).fetchone()
             existing = connection.execute("SELECT * FROM notification_outbox WHERE job_id=? AND network_scope=?",
@@ -327,14 +338,18 @@ class OutboxRepository:
                            "attempt_no": row["attempt_no"], "outcome": row["outcome"]})
         return result
 
-    def due(self, *, network_scope, now, limit=5):
+    def due(self, *, network_scope, now, limit=5, destination=None):
         required_text(network_scope, "network_scope")
         now = aware_utc(now, "now")
         _limit(limit)
+        where = "network_scope=? AND status IN ('queued', 'retry_wait') AND next_attempt_at<=?"
+        parameters = [network_scope, _time(now)]
+        if destination is not None:
+            where += " AND destination=?"
+            parameters.append(destination_label(destination))
         with self.storage.transaction() as connection:
-            rows = connection.execute("SELECT * FROM notification_outbox WHERE network_scope=? "
-                "AND status IN ('queued', 'retry_wait') AND next_attempt_at<=? "
-                "ORDER BY next_attempt_at, job_id LIMIT ?", (network_scope, _time(now), limit)).fetchall()
+            rows = connection.execute("SELECT * FROM notification_outbox WHERE " + where +
+                " ORDER BY next_attempt_at, job_id LIMIT ?", (*parameters, limit)).fetchall()
         return [self._from_row(row) for row in rows]
 
     @staticmethod
@@ -515,15 +530,19 @@ class OutboxRepository:
             if pinned is not None:transport.feedback(connection, pinned, guards, feedback, now)
             return self._write(connection, value)
 
-    def expire_claims(self, *, network_scope, now, limit=5):
+    def expire_claims(self, *, network_scope, now, limit=5, destination=None):
         required_text(network_scope, "network_scope")
         now = aware_utc(now, "now")
         _limit(limit)
         expired = []
+        where = "network_scope=? AND status='in_flight' AND lease_expires_at<=?"
+        parameters = [network_scope, _time(now)]
+        if destination is not None:
+            where += " AND destination=?"
+            parameters.append(destination_label(destination))
         with self.storage.transaction() as connection:
-            rows = connection.execute("SELECT job_id FROM notification_outbox WHERE network_scope=? "
-                "AND status='in_flight' AND lease_expires_at<=? ORDER BY lease_expires_at, job_id LIMIT ?",
-                (network_scope, _time(now), limit)).fetchall()
+            rows = connection.execute("SELECT job_id FROM notification_outbox WHERE " + where +
+                " ORDER BY lease_expires_at, job_id LIMIT ?", (*parameters, limit)).fetchall()
             for row in rows:
                 saved = self._locked(connection, row["job_id"], network_scope)
                 if saved is not None and saved.status == OutboxStatus.IN_FLIGHT and saved.lease_expires_at <= now:

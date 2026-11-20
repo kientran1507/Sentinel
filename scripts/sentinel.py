@@ -12,16 +12,21 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import partial
 from typing import Iterable, Optional, TextIO
+from urllib.parse import urlsplit
 
 repo_root = pathlib.Path(__file__).resolve().parents[1]
 if str(repo_root) not in sys.path:
     sys.path.insert(0, str(repo_root))
 
 from services.alerting.notifications import NotificationManager
-from services.alerting.queued import QueueConfiguration, QueuedNotificationManager
+from services.alerting.admission import AdmissionPolicy
+from services.alerting.dispatch import OutboxDispatcher
+from services.alerting.outbox import DispatchCadence
+from services.alerting.queued import QueueConfiguration, QueueDestination, QueuedNotificationManager
+from services.alerting.remote import DiscordQueueSender, TelegramQueueSender
 from services.alerting.engine import AlertEngine
 from services.commands.service import CommandService
 from services.commands.handler import CommandHandler
@@ -62,6 +67,7 @@ class SentinelRuntime:
     monitor: ZTEMonitor
     command_service: CommandService
     storage: object
+    dispatcher: OutboxDispatcher | None = None
 
     def start(self) -> None:
         self.monitor.start()
@@ -378,13 +384,21 @@ def ingest_file(path, *, network_scope, apply=False, output=sys.stdout):
     storage = None
     completed = 0
     exit_code = 0
+    detection_errors = 0
+
+    def report_error(event, rule_id):
+        nonlocal detection_errors
+        detection_errors += 1
+        print(json.dumps({"event_id": event.event_id, "rule_id": rule_id,
+                          "status": "detection-error"}), file=output)
+
     try:
         load_dotenv()
         storage = PostgreSQLStorage() if get_storage_backend() == "postgresql" else SQLiteStorage()
         storage.initialize()
         persistence = RuntimePersistence(storage, network_scope=network_scope)
         for event in events:
-            persistence.ingest_security_event(event)
+            persistence.ingest_security_event(event, on_rule_error=report_error)
             completed += 1
     except Exception as exc:
         print(f"Telemetry ingestion failed after {completed} events ({type(exc).__name__})", file=output)
@@ -396,27 +410,45 @@ def ingest_file(path, *, network_scope, apply=False, output=sys.stdout):
             except Exception as exc:
                 print(f"Telemetry storage cleanup failed ({type(exc).__name__})", file=output)
                 exit_code = 1
+    if detection_errors:
+        print(f"Accepted {completed} canonical events. Detection errors: {detection_errors}.", file=output)
+        return 1
     if exit_code == 0:
         print(f"Accepted and evaluated {completed} canonical events.", file=output)
     return exit_code
 
 
-def refresh_registry() -> DeviceRegistry:
-    """Collect one snapshot through the existing monitor state machinery."""
+def configured_router_client() -> ZTEH3601PClient:
     required = ["ZTE_ROUTER_URL", "ZTE_USERNAME", "ZTE_PASSWORD"]
     missing = [key for key in required if not os.getenv(key)]
     if missing:
         raise RuntimeError("missing ZTE router configuration: " + ", ".join(missing))
+    url = os.environ["ZTE_ROUTER_URL"]
+    tls_setting = os.getenv("ZTE_VERIFY_TLS", "").strip().lower()
+    if tls_setting not in {"", "true", "false"}:
+        raise RuntimeError("ZTE_VERIFY_TLS must be true or false")
+    parsed = urlsplit(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise RuntimeError("ZTE_ROUTER_URL requires an HTTP or HTTPS router address")
+    is_https = parsed.scheme == "https"
+    verify = is_https if not tls_setting else tls_setting == "true"
+    ca_file = os.getenv("ZTE_CA_FILE") or None
+    if (verify and not is_https) or (ca_file and not verify):
+        raise RuntimeError("Router certificate verification requires HTTPS and an enabled verifier")
+    try:
+        return ZTEH3601PClient(url=url, username=os.environ["ZTE_USERNAME"],
+                               password=os.environ["ZTE_PASSWORD"], verify_tls=verify,
+                               ca_file=ca_file, password_algorithm="sha256_concat",
+                               rsa_public_key=os.getenv("ZTE_RSA_PUBLIC_KEY"))
+    except OSError as exc:
+        raise RuntimeError("Could not load router TLS trust configuration") from exc
+
+
+def refresh_registry() -> DeviceRegistry:
+    """Collect one snapshot through the existing monitor state machinery."""
     registry = DeviceRegistry()
     tracker = PresenceTracker(registry)
-    client = ZTEH3601PClient(
-        url=os.environ["ZTE_ROUTER_URL"],
-        username=os.environ["ZTE_USERNAME"],
-        password=os.environ["ZTE_PASSWORD"],
-        verify_tls=False,
-        password_algorithm="sha256_concat",
-        rsa_public_key=os.getenv("ZTE_RSA_PUBLIC_KEY"),
-    )
+    client = configured_router_client()
     monitor = ZTEMonitor(
         client=client,
         collector=ZTECollector(client),
@@ -427,14 +459,35 @@ def refresh_registry() -> DeviceRegistry:
     return registry
 
 
+def configured_presence_delivery(storage, scope):
+    senders = {}
+    if os.getenv("DISCORD_WEBHOOK_URL") or os.getenv("DISCORD_EXPECTED_CHANNEL_ID"):
+        senders["presence-discord-v1"] = DiscordQueueSender(
+            os.getenv("DISCORD_WEBHOOK_URL"), os.getenv("DISCORD_EXPECTED_CHANNEL_ID"))
+    if os.getenv("TELEGRAM_CHAT_ID"):
+        senders["presence-telegram-v1"] = TelegramQueueSender(
+            os.getenv("TELEGRAM_BOT_TOKEN"), os.environ["TELEGRAM_CHAT_ID"])
+    if not senders:
+        raise ValueError("Cooldown mode requires at least one configured outbound destination")
+    policy = AdmissionPolicy(presence_cooldown_seconds=600)
+    repository = OutboxRepository(storage, admission_policy=policy)
+    configuration = QueueConfiguration(
+        tuple(QueueDestination(label, sender.name) for label, sender in senders.items()), policy)
+    now = datetime.now(timezone.utc)
+    for label, sender in senders.items():
+        repository.configure_admission(network_scope=scope, destination=label, provider=sender.name, now=now)
+        repository.configure_cadence(network_scope=scope, destination=label, provider=sender.name,
+                                    policy=DispatchCadence(), now=now)
+        repository.configure_remote_binding(network_scope=scope, destination=label, binding=sender.binding, now=now)
+    return (QueuedNotificationManager(repository, network_scope=scope, configuration=configuration),
+            OutboxDispatcher(repository, network_scope=scope, destinations=senders))
+
+
 def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None,
                    queued_delivery: QueueConfiguration | None = None) -> SentinelRuntime:
     if queued_delivery is not None and not isinstance(queued_delivery, QueueConfiguration):
         raise ValueError("queued_delivery requires a validated QueueConfiguration")
-    required = ["ZTE_ROUTER_URL", "ZTE_USERNAME", "ZTE_PASSWORD"]
-    missing = [key for key in required if not os.getenv(key)]
-    if missing:
-        raise RuntimeError("missing ZTE router configuration: " + ", ".join(missing))
+    client = configured_router_client()
 
     storage = PostgreSQLStorage() if get_storage_backend() == "postgresql" else SQLiteStorage()
     storage.initialize()
@@ -445,9 +498,15 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
         )
         registry = DeviceRegistry()
         presence_tracker = PresenceTracker(registry)
-        event_bus = EventBus()
+        mode = os.getenv("SENTINEL_NOTIFICATION_MODE", "immediate").strip().lower()
+        if mode not in {"immediate", "presence-cooldown"}:
+            raise ValueError("Unsupported SENTINEL_NOTIFICATION_MODE")
+        dispatcher = None
+        event_bus = EventBus(asynchronous=mode != "presence-cooldown")
         alert_history = AlertHistory()
-        if queued_delivery is None:
+        if queued_delivery is None and mode == "presence-cooldown":
+            notification_manager, dispatcher = configured_presence_delivery(storage, persistence.assets.network_scope)
+        elif queued_delivery is None:
             notification_manager = NotificationManager(audit=persistence.delivery_audit)
             notification_manager.add_from_environment()
         else:
@@ -459,14 +518,6 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
         alert_engine = AlertEngine(notification_manager=alert_notifications, alert_history=alert_history)
         alert_engine.attach(event_bus)
 
-        client = ZTEH3601PClient(
-            url=os.environ["ZTE_ROUTER_URL"],
-            username=os.environ["ZTE_USERNAME"],
-            password=os.environ["ZTE_PASSWORD"],
-            verify_tls=False,
-            password_algorithm="sha256_concat",
-            rsa_public_key=os.getenv("ZTE_RSA_PUBLIC_KEY"),
-        )
         monitor = ZTEMonitor(
             client=client,
             collector=PersistingCollector(ZTECollector(client), persistence),
@@ -494,7 +545,7 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
             alert_engine=alert_engine,
             monitor=monitor,
             command_service=command_service,
-            storage=storage,
+            storage=storage, dispatcher=dispatcher,
         )
     except Exception:
         storage.close()
@@ -508,6 +559,9 @@ def run_runtime(output: TextIO = sys.stdout, *, collector_failure_rule: Collecto
     except RuntimeError as exc:
         print(f"Sentinel startup failed: {exc}", file=output)
         return 1
+    except ValueError:
+        print("Sentinel startup failed: invalid runtime configuration.", file=output)
+        return 1
 
     print("Sentinel starting...", file=output)
     try:
@@ -518,6 +572,8 @@ def run_runtime(output: TextIO = sys.stdout, *, collector_failure_rule: Collecto
         print("Sentinel is running", file=output)
         while True:
             time.sleep(1)
+            if runtime.dispatcher is not None:
+                runtime.dispatcher.poll_configured_destinations()
     except KeyboardInterrupt:
         print("\nStopping Sentinel...", file=output)
     finally:

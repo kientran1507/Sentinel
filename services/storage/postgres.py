@@ -74,7 +74,7 @@ class PostgreSQLStorage(Storage):
             try:
                 yield adapter
                 self._connection.commit()
-            except Exception:
+            except BaseException:
                 try:
                     self._connection.rollback()
                 except Exception:

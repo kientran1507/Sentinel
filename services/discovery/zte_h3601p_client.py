@@ -22,6 +22,7 @@ try:
 except ImportError:
     HAVE_CRYPTOGRAPHY = False
 
+from services.discovery.models import PartialRouterList
 from services.discovery.zte_h3601p_parser import (
     ZTEDHCPClient,
     ZTEMeshClient,
@@ -137,6 +138,18 @@ def default_password_transform(
         return hashlib.sha256((password + token).encode("utf-8")).hexdigest()
 
 
+class _RouterRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep verified router requests on their configured HTTPS origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        original = urllib.parse.urlsplit(req.full_url)
+        target = urllib.parse.urlsplit(newurl)
+        if (target.scheme != "https" or target.hostname != original.hostname
+                or (target.port or 443) != (original.port or 443)):
+            raise RuntimeError("Refused router redirect outside the verified HTTPS origin")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class ZTEH3601PClient:
     """Authenticated client for ZTE H3601P V9.0 (firmware V9.0.0P2_VN1) router."""
 
@@ -151,11 +164,13 @@ class ZTEH3601PClient:
         password_transform: Optional[Callable[[str, str], str]] = None,
         password_algorithm: str = "sha256_concat",
         rsa_public_key: Optional[str] = None,
+        ca_file: Optional[str] = None,
     ):
         self.url = (url or os.getenv("ZTE_ROUTER_URL") or "").rstrip("/")
         self.username = username or os.getenv("ZTE_USERNAME")
         self.password = password or os.getenv("ZTE_PASSWORD")
         self.verify_tls = verify_tls
+        self.ca_file = ca_file
         self.timeout = timeout
         self.max_retries = max_retries
         self.password_transform = password_transform
@@ -185,9 +200,11 @@ class ZTEH3601PClient:
             urllib.request.HTTPCookieProcessor(self.cookie_jar)
         ]
 
-        if self.url.startswith("https"):
-            ssl_context = ssl.create_default_context()
-            if not self.verify_tls:
+        if self.url.lower().startswith("https://"):
+            ssl_context = ssl.create_default_context(cafile=self.ca_file)
+            if self.verify_tls:
+                handlers.append(_RouterRedirect())
+            else:
                 ssl_context.check_hostname = False
                 ssl_context.verify_mode = ssl.CERT_NONE
             handlers.append(urllib.request.HTTPSHandler(context=ssl_context))
@@ -776,6 +793,7 @@ class ZTEH3601PClient:
         # Fallback: synthesize topology-like records from LAN + Wi-Fi device lists.
         # H3601P V9 commonly exposes clients here instead of topo_lua.lua.
         clients: List[ZTEMeshClient] = []
+        missing_lists = []
         seen_macs: set[str] = set()
         for endpoint_tag, object_ids, node_name in (
             ("accessdev_landevs_lua.lua", ("OBJ_ACCESSDEV_ID",), "lan"),
@@ -784,6 +802,7 @@ class ZTEH3601PClient:
             try:
                 raw_xml = self._fetch_menu_data_with_views(endpoint_tag)
                 if self._is_session_expired(raw_xml):
+                    missing_lists.append(node_name)
                     continue
                 for device in parse_dhcp_clients_xml(raw_xml, object_ids=object_ids):
                     if not self._is_usable_host(device.ip_address, device.mac_address):
@@ -806,12 +825,13 @@ class ZTEH3601PClient:
                         )
                     )
             except Exception as exc:
+                missing_lists.append(node_name)
                 logger.debug(
                     "Mesh fallback candidate %s failed: %s",
                     endpoint_tag,
                     type(exc).__name__,
                 )
-        if clients:
-            return clients
-        raise RuntimeError("Unable to fetch mesh/topology data from router")
+        if len(missing_lists) == 2:
+            raise RuntimeError("Unable to fetch mesh/topology data from router")
+        return PartialRouterList(clients, missing_lists) if missing_lists else clients
 
