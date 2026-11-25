@@ -168,8 +168,27 @@ rehearsal delivered SIGTERM inside a fixture sender and observed one sent job
 and one queued job in SQLite. A separate abrupt-exit regression observed the
 interrupted job become uncertain after lease expiry. Single-dispatcher rotation
 was also checked with two backlogged destinations sharing one provider limit.
-The local worker regression run passed 662 cases. The 336 PostgreSQL cases
-require the separate disposable-database run. [Runtime workflow](../monitoring/alerts.md#device-reconnect-notifications)
+The isolated Pi run at commit `46495e5` passed all 998 cases, including
+336 PostgreSQL executions, with zero skips. The shared-limit rotation test
+passed on both databases. The process-exit and graceful-stop tests used SQLite.
+Both labelled containers and the socket volume were cleaned up successfully. [Runtime workflow](../monitoring/alerts.md#device-reconnect-notifications)
+
+### Before rollout
+
+Check the service manager's configured stop grace period against the time needed
+to finish a send and drain the runtime. Each remote sender makes a verification
+request followed by a send request. The default 10-second socket timeout applies
+to individual blocking operations. It supplies no end-to-end shutdown deadline.
+Command threads and the monitor also have separate shutdown waits. The default
+60-second job lease tracks an outstanding claim and serves a different purpose.
+Measure shutdown in the intended deployment before choosing a grace period.
+
+For a delivery marked uncertain, check the destination and the attempt history.
+For a persistent provider block, inspect the job's block status and verify the
+configured recipient. A block can cover multiple destinations or network scopes.
+Keep automatic sending paused for that group pending operator review. Clearing a
+shared block requires a recovery procedure with authority over the affected
+group. The scoped job inspection command grants read access only.
 
 ## Validation
 
