@@ -42,7 +42,7 @@ Local `devices` reads a new process-local registry, normally empty. `--refresh` 
 | `/events` | Persisted device events |
 | `/alert-history` | Persisted alerts; Discord spelling is `/alert_history` |
 | `/findings` | Persisted detection findings and current lifecycle state in the runtime's configured scope |
-| `/finding` | One scoped finding with source, lifecycle, policy settings, and evidence references |
+| `/finding` | One scoped finding with lifecycle, source, policy, evidence references and up to three related findings ranked by shared evidence |
 | `/acknowledge-finding` | First-review audit with required reason; Discord spelling is `/acknowledge_finding` (Milestone 4 development code) |
 | `/resolve-finding` | Scoped resolution with a required reason and durable operator audit; Discord spelling is `/resolve_finding` |
 

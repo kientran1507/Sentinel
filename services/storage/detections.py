@@ -73,6 +73,26 @@ class DetectionRepository:
         return [(row["event_id"], SecurityEvent.from_dict(json.loads(row["payload"]))
                  if row["payload"] is not None else None) for row in rows]
 
+    def related_by_evidence(self, finding_id, *, network_scope):
+        """Return up to three scoped findings with overlapping retained event references."""
+        required_text(finding_id, "finding_id")
+        required_text(network_scope, "network_scope")
+        with self.storage.transaction() as connection:
+            rows = connection.execute(
+                "SELECT other.finding_id, other.rule_id, COUNT(*) AS shared_events "
+                "FROM detection_findings AS origin "
+                "JOIN detection_evidence AS seed ON seed.finding_id = origin.finding_id "
+                "JOIN detection_evidence AS overlap ON overlap.event_id = seed.event_id "
+                "JOIN detection_findings AS other ON other.finding_id = overlap.finding_id "
+                "WHERE origin.finding_id = ? AND origin.network_scope = ? "
+                "AND other.network_scope = origin.network_scope AND other.finding_id <> origin.finding_id "
+                "GROUP BY other.finding_id, other.rule_id, other.last_seen "
+                "ORDER BY shared_events DESC, other.last_seen DESC, other.finding_id ASC LIMIT 3",
+                (finding_id, network_scope),
+            ).fetchall()
+        return [{"finding_id": row["finding_id"], "rule_id": row["rule_id"][:32],
+                 "shared_events": row["shared_events"]} for row in rows]
+
     def resolve(self, finding_id, *, resolved_at):
         required_text(finding_id, "finding_id")
         resolved_at = aware_utc(resolved_at, "resolved_at")

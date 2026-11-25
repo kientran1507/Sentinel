@@ -111,7 +111,7 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Run the new shared contracts and migrations against isolated disposable PostgreSQL: [819 total tests passed, including 267 PostgreSQL cases; no skips](docs/development/milestone-4-postgresql-validation.md).
 - [x] Define incident identity, explicit finding links and investigation timelines.
 - [x] Add incident actions and audit history with scope and authorization checks; [482 unit/SQLite tests passed](docs/development/milestone-4-incidents.md).
-- [ ] Decide automatic related-alert/finding correlation policy separately from explicit links.
+- [x] Suggest related findings on inspection using shared event references within the same scope. Operators decide incident membership. [Correlation policy](docs/development/milestone-4-incidents.md#finding-correlation-during-review)
 - [x] Implement scoped send-attempt history and read-only inspection; [505 unit/SQLite tests passed](docs/development/milestone-4-delivery-history.md).
 - [x] Implement explicit durable dispatch and conservative uncertain-outcome handling with bounded attempts; [530 unit/SQLite tests passed](docs/development/milestone-4-outbox.md).
 - [x] Implement explicit [queue-only intake](docs/development/milestone-4-queue-intake.md) with no immediate-send fallback; 927 tests passed, including 315 PostgreSQL cases, with no skips.

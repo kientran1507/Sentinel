@@ -518,6 +518,14 @@ class CommandHandler:
                     lines.append(f"Current event {record['event_type']} {record['timestamp']} {record['ip'] or ''}".rstrip())
                 else:
                     lines.append("Event details unavailable")
+            related = self.detection_repository.related_by_evidence(
+                finding.finding_id, network_scope=self.detection_scope)
+            item["related_findings"] = related
+            if related:
+                lines.append("Related findings by shared evidence (up to 3)")
+                for match in related:
+                    lines.append(f"{match['rule_id']} · shared event references: {match['shared_events']}")
+                    lines.append(match["finding_id"])
             return CommandResponse("\n".join(lines), command=command_name, data={"finding": item})
         except Exception as exc:
             logger.error("Finding detail query failed: error=%s", type(exc).__name__)

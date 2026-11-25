@@ -263,6 +263,47 @@ class FindingsCommandContract:
             self.assertFalse(handler.handle("/findings", platform="telegram", user_id="10").ok)
             query.assert_not_called()
 
+    def test_finding_suggests_three_scoped_matches_ranked_by_shared_references(self):
+        handler = self.finding_handler()
+        repo = handler.detection_repository
+        origin = finding(event_ids=("a", "b", "c", "d"))
+        strongest = finding(dedup_key="strongest", event_ids=("b", "d"))
+        newest = finding(dedup_key="newest", event_ids=("d",), last_seen=NOW + timedelta(seconds=5))
+        ties = [finding(dedup_key=key, event_ids=("d",)) for key in ("tie-a", "tie-b")]
+        unrelated = finding(dedup_key="same-asset-and-time", event_ids=("elsewhere",))
+        private = finding(network_scope="private", event_ids=origin.event_ids)
+        for value in (origin, strongest, newest, *ties, unrelated, private):
+            repo.save_once(value)
+        repo.resolve(strongest.finding_id, resolved_at=NOW)
+        expected = [strongest, newest, min(ties, key=lambda value: value.finding_id)]
+        for platform, user in (("telegram", "10"), ("discord", "20")):
+            response = handler.handle("/finding " + origin.finding_id, platform=platform, user_id=user)
+            self.assertTrue(response.ok)
+            self.assertEqual(response.data["finding"]["related_findings"], [
+                {"finding_id": value.finding_id, "rule_id": value.rule_id, "shared_events": count}
+                for value, count in zip(expected, (2, 1, 1))])
+            self.assertIn(strongest.finding_id, response.text)
+            self.assertNotIn(private.finding_id, response.text)
+        self.assertEqual(repo.related_by_evidence(private.finding_id, network_scope="lab"), [])
+        self.assertEqual(repo.related_by_evidence(unrelated.finding_id, network_scope="lab"), [])
+        self.assertEqual(repo.get(origin.finding_id), origin)
+        self.assertEqual(repo.get_state(strongest.finding_id).status.value, "resolved")
+
+    def test_related_findings_query_failure_discards_detail_and_sanitizes_error(self):
+        handler = self.finding_handler()
+        value = finding()
+        handler.detection_repository.save_once(value)
+        with patch.object(handler.detection_repository, "related_by_evidence",
+                          side_effect=RuntimeError("private-query-detail")) as query:
+            self.assertFalse(handler.handle("/finding " + value.finding_id,
+                                            platform="telegram", user_id="999").ok)
+            query.assert_not_called()
+            with self.assertLogs("services.commands.handler", level="ERROR") as logs:
+                result = handler.handle("/finding " + value.finding_id, platform="telegram", user_id="10")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.data, {})
+        self.assertNotIn("private-query-detail", result.text + "".join(logs.output))
+
     def test_finding_detail_reports_evidence_policy_and_current_resolution(self):
         value = finding(rule_id="OPS-001", source="zte_monitor", collector="zte-lab", asset_id=None,
                         event_ids=("event-a", "event-b"), threshold=2, window_seconds=300,

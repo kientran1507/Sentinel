@@ -44,6 +44,21 @@ at 160 characters with a truncation marker; full reasons remain stored. Response
 are bounded for Telegram plain text and Discord embeds. No raw finding/event
 payload is included. Read/storage failures discard partial responses.
 
+## Finding correlation during review
+
+Open a finding with `/finding <finding-id>` to see up to three other findings in
+the same network scope that cite at least one identical stored event ID. Each
+suggestion includes the finding ID, rule and number of shared references. More
+overlap ranks first, followed by the most recent evidence time and then finding
+ID. Both open and resolved findings can supply investigation context. The count
+uses the references saved with each finding, including references whose original
+event details have expired.
+
+For example, two authentication rules may flag activity based on some of the
+same failed logins. Inspect each finding and use `/link-finding` if both belong
+in your case. A shared device or a nearby timestamp alone produces no suggestion.
+Case membership stays under operator control.
+
 ## Identity, retries and lifecycle
 
 Incident identity derives from the exact network scope and a stable case key.
