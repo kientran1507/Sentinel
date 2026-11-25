@@ -12,11 +12,11 @@ from .config import get_database_path
 from .migrations import (ADDRESS_HISTORY_STATEMENTS, SECURITY_EVENT_STATEMENTS, DETECTION_STATEMENTS,
                          DETECTION_AUDIT_STATEMENTS, DETECTION_ACKNOWLEDGEMENT_STATEMENTS, INCIDENT_STATEMENTS,
                          DELIVERY_STATEMENTS, OUTBOX_STATEMENTS, ADMISSION_STATEMENTS, OUTBOX_INSPECTION_STATEMENTS,
-                         PRESENCE_COOLDOWN_STATEMENTS, DISPATCH_CADENCE_STATEMENTS, REMOTE_DELIVERY_STATEMENTS)
+                         PRESENCE_COOLDOWN_STATEMENTS, DISPATCH_CADENCE_STATEMENTS, REMOTE_DELIVERY_STATEMENTS, BLOCK_RECOVERY_STATEMENTS)
 
 
 PathLike = Union[str, Path]
-SCHEMA_VERSION = 18
+SCHEMA_VERSION = 19
 
 
 def _metadata_text(payload, key):
@@ -257,6 +257,9 @@ class SQLiteStorage(Storage):
                         connection.execute(statement)
                 if version is None or version[0] < 18:
                     for statement in REMOTE_DELIVERY_STATEMENTS:
+                        connection.execute(statement)
+                if version is None or version[0] < 19:
+                    for statement in BLOCK_RECOVERY_STATEMENTS:
                         connection.execute(statement)
                 connection.execute(
                     "INSERT OR IGNORE INTO storage_metadata (id, schema_version) VALUES (1, ?)",

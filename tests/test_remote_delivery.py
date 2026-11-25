@@ -16,6 +16,7 @@ from services.alerting.transport import RemoteBinding, TransportFeedback, Retrya
 from services.commands.handler import CommandHandler
 from services.discovery.device_registry import DeviceRegistry
 from services.storage import OutboxRepository, SQLiteStorage
+from services.storage.block_recovery import RecoveryError, review_block
 from services.storage.base import StorageError, StorageInitializationError
 from tests.test_outbox_models import NOW, snapshot
 from tests.test_remote_adapters import TelegramQueueSender, TELEGRAM_TOKEN, reply, telegram_verified
@@ -158,6 +159,48 @@ class RemoteDeliveryContract:
         self.assertIn("blocked until operator review", detail.text)
         self.assertNotIn("Shared provider next eligible", detail.text)
 
+    def test_admin_block_release_resumes_queued_work_and_preserves_uncertain_send(self):
+        from services.alerting.transport import UncertainSendError
+
+        repo = self.remote_repo()
+        original = self.remote_job()
+        self.remote_pin()
+        pending = self.remote_job("queued")
+        error = UncertainSendError(feedback=TransportFeedback(120, "account", blocked=True))
+        uncertain = self.remote_dispatcher(self.remote_sender(error=error)).dispatch_one(original.job_id).job
+        self.assertEqual(uncertain.status.value, "uncertain")
+        options = dict(scope="lab", destination="telegram-v1", level="account")
+        with self.storage.transaction() as db:
+            stale = review_block(db, **options)["preview_id"]
+        self.remote_job("other", network_scope="other", destination="alias")
+        self.remote_pin(scope="other", destination="alias")
+        with self.assertRaises(RecoveryError), self.storage.transaction() as db:
+            review_block(db, **options, token=stale, actor_uid=1000, reason="verified recipient")
+        with self.storage.transaction() as db:
+            preview = review_block(db, **options)
+        self.assertEqual(preview["affected"], [("lab", "telegram-v1"), ("other", "alias")])
+        apply = dict(token=preview["preview_id"], actor_uid=1000, reason="verified recipient")
+        with self.assertRaises(RuntimeError), self.storage.transaction() as db:
+            review_block(db, **options, **apply)
+            raise RuntimeError("abort transaction")
+        with self.storage.transaction() as db:
+            self.assertEqual(review_block(db, **options), preview)
+            receipt = review_block(db, **options, **apply)
+        with self.assertRaises(RecoveryError), self.storage.transaction() as db:
+            review_block(db, **options, **apply)
+        with self.storage.transaction() as db:
+            audit = db.execute("SELECT preview_id, actor_uid, reason FROM notification_block_releases").fetchall()
+        self.assertEqual([(a["preview_id"], a["actor_uid"], a["reason"]) for a in audit],
+                         [(receipt["receipt"], "1000", "verified recipient")])
+        sender = self.remote_sender()
+        self.assertFalse(self.remote_dispatcher(sender, NOW + timedelta(seconds=119)).dispatch_one(pending.job_id).attempted)
+        worker = self.remote_dispatcher(sender, NOW + timedelta(seconds=120))
+        worker.poll_configured_destinations()
+        worker.poll_configured_destinations()
+        sender.send.assert_called_once()
+        self.assertEqual(repo.get(original.job_id, network_scope="lab"), uncertain)
+        self.assertEqual(repo.get(pending.job_id, network_scope="lab").status.value, "sent")
+
     def test_remote_concurrent_aliases_in_other_scopes_share_one_exclusive_account_slot(self):
         jobs = [self.remote_job(), self.remote_job('second', network_scope='other', destination='telegram-alias-v1')]
         self.remote_pin(); self.remote_pin(scope='other', destination='telegram-alias-v1')
@@ -262,6 +305,31 @@ class TestSQLiteRemoteDelivery(RemoteDeliveryContract, unittest.TestCase):
 
     def independent_storage(self):
         storage = SQLiteStorage(self.storage.database_path); storage.initialize(); self.addCleanup(storage.close); return storage
+
+    def test_admin_cli_previews_applies_and_reads_receipt_on_existing_sqlite(self):
+        import json
+        from io import StringIO
+        from scripts.sentinel import main
+
+        job = self.remote_job()
+        self.remote_pin()
+        sender = self.remote_sender(error=RejectedSendError(feedback=TransportFeedback(blocked=True)))
+        self.remote_dispatcher(sender).dispatch_one(job.job_id)
+        args = ["notification", "review-block", "--sqlite", str(self.storage.database_path),
+                "--scope", "lab", "--destination", "telegram-v1", "--level", "resource"]
+        with patch("scripts.block_recovery.admin_uid", return_value=1000):
+            out = StringIO()
+            self.assertEqual(main(args, output=out), 0)
+            token = json.loads(out.getvalue())["preview_id"]
+            out = StringIO()
+            self.assertEqual(main(args + ["--apply", token, "--reason", "corrected provider setup"], output=out), 0)
+            self.assertEqual(json.loads(out.getvalue())["receipt"], token)
+            out = StringIO()
+            self.assertEqual(main(args + ["--receipt", token], output=out), 0)
+            self.assertEqual(json.loads(out.getvalue())["reason"], "corrected provider setup")
+            out = StringIO()
+            self.assertEqual(main(args, output=out), 0)
+            self.assertFalse(json.loads(out.getvalue())["blocked"])
 
     def previous_remote_schema(self):
         job = self.remote_job()

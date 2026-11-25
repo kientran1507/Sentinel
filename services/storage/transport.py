@@ -66,6 +66,12 @@ def reserve(connection, binding, now, interval):
 def feedback(connection, binding, states, value, now):
     if value is None:return
     key = getattr(binding, value.limit_scope + '_group')
+    if value.blocked:
+        connection.execute(
+            "INSERT INTO notification_block_versions (group_key, generation) VALUES (?, 1) "
+            "ON CONFLICT(group_key) DO UPDATE SET generation=notification_block_versions.generation+1",
+            (key,),
+        )
     prior, blocked = states[key]
     until = max(prior, now + timedelta(seconds=value.wait_seconds))
     connection.execute('UPDATE notification_transport_limits SET next_allowed_at=?, blocked=?, updated_at=? WHERE group_key=?',

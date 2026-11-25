@@ -89,6 +89,18 @@ class TestSentinelCLI(unittest.TestCase):
                 self.assertEqual(run.call_args.kwargs["collector_failure_rule"],
                                  CollectorFailureRule(threshold=threshold, window_seconds=window))
 
+    def test_block_recovery_rejects_non_admin_before_reading_configuration_or_database(self):
+        from scripts.block_recovery import RecoveryError
+        with patch("scripts.block_recovery.admin_uid", side_effect=RecoveryError("administrator required")), \
+                patch("scripts.block_recovery.recovery_transaction") as transaction, \
+                patch("scripts.sentinel.load_dotenv") as dotenv:
+            output = StringIO()
+            self.assertEqual(main(["notification", "review-block", "--postgresql", "--scope", "lab",
+                                   "--destination", "ops", "--level", "account"], output=output), 1)
+            self.assertIn("administrator required", output.getvalue())
+            transaction.assert_not_called()
+            dotenv.assert_not_called()
+
     def test_runtime_forwards_detection_policy_and_stops_cleanly(self):
         policy = CollectorFailureRule(threshold=5, window_seconds=60)
         runtime = Mock()

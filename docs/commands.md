@@ -184,3 +184,5 @@ This requires development PostgreSQL 11 / SQLite 15 and a reviewed rollout.
 It has not been deployed. [Contract and validation](development/milestone-4-outbox-inspection.md)
 
 A canonical JSONL import with `--apply` returns a nonzero exit if detection is incomplete. Each error reports the saved event ID and rule ID (null for an engine-level error). Retain the input and replay it after fixing the cause.
+
+Local administrators can preview a provider block, release it with a reason, and inspect its receipt using `sentinel notification review-block`. [Recovery procedure](development/milestone-4-remote-delivery.md#local-administrator-recovery)

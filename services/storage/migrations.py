@@ -213,6 +213,18 @@ REMOTE_DELIVERY_STATEMENTS = (
 )
 
 
+BLOCK_RECOVERY_STATEMENTS = (
+    """CREATE TABLE IF NOT EXISTS notification_block_versions (
+        group_key TEXT PRIMARY KEY, generation BIGINT NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS notification_block_releases (
+        preview_id TEXT PRIMARY KEY, group_key TEXT NOT NULL, generation BIGINT NOT NULL,
+        actor_uid TEXT NOT NULL, reason TEXT NOT NULL, released_at TEXT NOT NULL,
+        affected_destinations TEXT NOT NULL
+    )""",
+)
+
+
 MIGRATIONS = (
     Migration(
         1,
@@ -287,6 +299,7 @@ MIGRATIONS = (
     Migration(12, "device presence cooldown lookup index", PRESENCE_COOLDOWN_STATEMENTS),
     Migration(13, "durable notification dispatch cadence", DISPATCH_CADENCE_STATEMENTS),
     Migration(14, "remote identity pins and shared transport limits", REMOTE_DELIVERY_STATEMENTS),
+    Migration(15, "operator block recovery", BLOCK_RECOVERY_STATEMENTS),
 )
 
 

@@ -126,8 +126,8 @@ or completion rollback preserves prior state. Lost completion acknowledgement
 does not reset a committed pause or resend terminal work. First outcome replay
 retains its original effects and ignores later feedback for that same outcome.
 
-Blocks are persistent and have no automatic expiry or reset command in this
-slice. Repair/release requires a separately reviewed recovery workflow; a new
+The original remote-delivery slice stored persistent blocks. The subsequent
+local administrator recovery procedure appears below. Repair/release requires a separately reviewed recovery workflow; a new
 alias is not a workaround. Unknown in-flight work also blocks its shared group
 until explicit existing claim expiry/recovery. Before releasing an unknown claim,
 review whether an uncommitted rate response or live slow sender might remain.
@@ -189,6 +189,35 @@ configured recipient. A block can cover multiple destinations or network scopes.
 Keep automatic sending paused for that group pending operator review. Clearing a
 shared block requires a recovery procedure with authority over the affected
 group. The scoped job inspection command grants read access only.
+
+### Local administrator recovery
+
+On Debian, root or a process in the Pi's `sudo` group can run
+`sentinel notification review-block`. Chat users have inspection access only.
+Use a trusted installation and the intended database connection. Database
+credentials and host file permissions still govern direct database access.
+Development schema versions are SQLite 19 and PostgreSQL 15. The recovery CLI
+opens an existing, matching schema and performs no migration. PostgreSQL uses
+`SENTINEL_DATABASE_URL` from the administrator's process environment. For
+SQLite, replace `--postgresql` with `--sqlite /path/to/existing.db`.
+
+1. Verify the pinned recipient and investigate the original block. Quiesce all
+   dispatchers that can use the affected provider before release. Check the
+   provider for any uncertain delivery and keep that job's recorded outcome.
+2. Preview the group. For example, run
+   `sentinel notification review-block --postgresql --scope lab --destination discord-ops --level provider`.
+   Select the resource, account or provider group that was blocked. Some levels
+   map to the same group. Review every listed scope and destination.
+3. To release that group, repeat the command with
+   `--apply PREVIEW_ID --reason "Recipient and provider limits verified"`.
+   Changed membership or a new block invalidates the preview. An affected
+   in-flight job prevents release. The release and its audit row commit together.
+4. To check the outcome after an interrupted terminal session, repeat the
+   original preview command with `--receipt PREVIEW_ID`. It reports the local
+   UID, time, reason and affected destinations for a committed release.
+5. Resume the workers after reviewing the receipt and any remaining blocks.
+   The provider wait, job states, attempt counts and delivery history survive
+   release. A previously uncertain send stays uncertain.
 
 ### Pi acceptance on 25 November 2026
 

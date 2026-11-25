@@ -205,6 +205,18 @@ def build_parser() -> argparse.ArgumentParser:
     test = notification_subparsers.add_parser("test", help="Send a provider connectivity test")
     test.add_argument("--provider", choices=["discord", "telegram", "all"], default="all")
 
+    recovery = notification_subparsers.add_parser("review-block", help="Review or release a shared provider block")
+    database = recovery.add_mutually_exclusive_group(required=True)
+    database.add_argument("--sqlite", metavar="EXISTING_DATABASE")
+    database.add_argument("--postgresql", action="store_true", help="Use SENTINEL_DATABASE_URL")
+    recovery.add_argument("--scope", required=True)
+    recovery.add_argument("--destination", required=True)
+    recovery.add_argument("--level", choices=("resource", "account", "provider"), required=True)
+    action = recovery.add_mutually_exclusive_group()
+    action.add_argument("--apply", metavar="PREVIEW_ID")
+    action.add_argument("--receipt", metavar="PREVIEW_ID", help="Inspect an earlier release")
+    recovery.add_argument("--reason")
+
     bot = subparsers.add_parser("bot", help="Run inbound command listeners")
     bot_subparsers = bot.add_subparsers(dest="bot_command", required=True)
     detection_options = argparse.ArgumentParser(add_help=False)
@@ -224,6 +236,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Iterable[str]] = None, *, registry: Optional[DeviceRegistry] = None, output: TextIO = sys.stdout) -> int:
     args = build_parser().parse_args(list(argv) if argv is not None else None)
+    if args.command == "notification" and args.notification_command == "review-block":
+        from scripts.block_recovery import run
+        return run(args, output)
     if args.command == "ingest":
         return ingest_file(args.path, network_scope=args.scope, apply=args.apply, output=output)
     if args.command == "host-snapshot":
