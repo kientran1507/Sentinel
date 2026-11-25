@@ -488,12 +488,9 @@ def configured_presence_delivery(storage, scope):
     repository = OutboxRepository(storage, admission_policy=policy)
     configuration = QueueConfiguration(
         tuple(QueueDestination(label, sender.name) for label, sender in senders.items()), policy)
-    now = datetime.now(timezone.utc)
-    for label, sender in senders.items():
-        repository.configure_admission(network_scope=scope, destination=label, provider=sender.name, now=now)
-        repository.configure_cadence(network_scope=scope, destination=label, provider=sender.name,
-                                    policy=DispatchCadence(), now=now)
-        repository.configure_remote_binding(network_scope=scope, destination=label, binding=sender.binding, now=now)
+    repository.configure_pinned_destinations(
+        network_scope=scope, bindings={label: sender.binding for label, sender in senders.items()},
+        cadence=DispatchCadence(), now=datetime.now(timezone.utc))
     return (QueuedNotificationManager(repository, network_scope=scope, configuration=configuration),
             OutboxDispatcher(repository, network_scope=scope, destinations=senders))
 

@@ -384,35 +384,53 @@ class OutboxRepository:
             raise ValueError("cadence requires a validated policy")
         now = aware_utc(now, "configuration time")
         with self.storage.transaction() as connection:
-            connection.execute("UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?",
-                               (network_scope, destination))
-            admission = connection.execute("SELECT provider FROM notification_admission_policies WHERE network_scope=? AND destination=?",
-                                           (network_scope, destination)).fetchone()
-            if admission is None or admission["provider"] != provider:
-                raise OutboxConflictError("cadence requires a matching admitted destination")
-            row = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
-                                     (network_scope, destination)).fetchone()
-            if row is not None:
-                state = self._cadence_metadata(row)
-                if state["provider"] != provider or state["minimum_interval_seconds"] != policy.minimum_interval_seconds:
-                    raise OutboxConflictError("destination cadence changed; use a new destination version")
-                return state
-            latest = connection.execute("SELECT MAX(ledger.started_at) AS latest FROM notification_outbox AS job "
-                "JOIN notification_outbox_attempts AS link ON link.job_id=job.job_id "
-                "JOIN notification_deliveries AS ledger ON ledger.attempt_id=link.attempt_id "
-                "AND ledger.network_scope=job.network_scope AND ledger.alert_id=job.alert_id AND ledger.provider=job.provider "
-                "WHERE job.network_scope=? AND job.destination=?", (network_scope, destination)).fetchone()["latest"]
-            last = aware_utc(datetime.fromisoformat(latest), "previous dispatch") if latest else None
-            if last is not None and now < last:
-                raise ValueError("configuration predates previous dispatch")
-            next_at = max(now, last + timedelta(seconds=policy.minimum_interval_seconds)) if last else now
-            connection.execute("INSERT INTO notification_dispatch_cadence "
-                "(network_scope, destination, provider, minimum_interval_seconds, configured_at, last_started_at, next_attempt_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (network_scope, destination, provider, policy.minimum_interval_seconds, _time(now), _time(last), _time(next_at)))
-            row = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
-                                     (network_scope, destination)).fetchone()
-            return self._cadence_metadata(row)
+            return self._configure_cadence(connection, network_scope, destination, provider, policy, now)
+
+    def _configure_cadence(self, connection, network_scope, destination, provider, policy, now):
+        connection.execute("UPDATE notification_admission_policies SET provider=provider WHERE network_scope=? AND destination=?",
+                           (network_scope, destination))
+        admission = connection.execute("SELECT provider FROM notification_admission_policies WHERE network_scope=? AND destination=?",
+                                       (network_scope, destination)).fetchone()
+        if admission is None or admission["provider"] != provider:
+            raise OutboxConflictError("cadence requires a matching admitted destination")
+        row = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
+                                 (network_scope, destination)).fetchone()
+        if row is not None:
+            state = self._cadence_metadata(row)
+            if state["provider"] != provider or state["minimum_interval_seconds"] != policy.minimum_interval_seconds:
+                raise OutboxConflictError("destination cadence changed; use a new destination version")
+            return state
+        latest = connection.execute("SELECT MAX(ledger.started_at) AS latest FROM notification_outbox AS job "
+            "JOIN notification_outbox_attempts AS link ON link.job_id=job.job_id "
+            "JOIN notification_deliveries AS ledger ON ledger.attempt_id=link.attempt_id "
+            "AND ledger.network_scope=job.network_scope AND ledger.alert_id=job.alert_id AND ledger.provider=job.provider "
+            "WHERE job.network_scope=? AND job.destination=?", (network_scope, destination)).fetchone()["latest"]
+        last = aware_utc(datetime.fromisoformat(latest), "previous dispatch") if latest else None
+        if last is not None and now < last:
+            raise ValueError("configuration predates previous dispatch")
+        next_at = max(now, last + timedelta(seconds=policy.minimum_interval_seconds)) if last else now
+        connection.execute("INSERT INTO notification_dispatch_cadence "
+            "(network_scope, destination, provider, minimum_interval_seconds, configured_at, last_started_at, next_attempt_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (network_scope, destination, provider, policy.minimum_interval_seconds, _time(now), _time(last), _time(next_at)))
+        row = connection.execute("SELECT * FROM notification_dispatch_cadence WHERE network_scope=? AND destination=?",
+                                 (network_scope, destination)).fetchone()
+        return self._cadence_metadata(row)
+
+    def configure_pinned_destinations(self, *, network_scope, bindings, cadence, now):
+        """Install the complete set of runtime destinations in one transaction."""
+        required_text(network_scope, "network_scope")
+        if not isinstance(cadence, DispatchCadence):
+            raise ValueError("cadence requires a validated policy")
+        now = aware_utc(now, "configuration time")
+        with self.storage.transaction() as connection:
+            for destination, binding in sorted(bindings.items()):
+                destination_label(destination)
+                if not isinstance(binding, RemoteBinding):
+                    raise ValueError("invalid remote binding")
+                self._lock_admission_profile(connection, network_scope, destination, binding.provider, now)
+                self._configure_cadence(connection, network_scope, destination, binding.provider, cadence, now)
+                transport.configure(connection, network_scope, destination, binding, now)
 
     def configure_remote_binding(self, *, network_scope, destination, binding, now):
         required_text(network_scope, 'network_scope')

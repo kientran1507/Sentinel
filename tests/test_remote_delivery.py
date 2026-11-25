@@ -70,6 +70,23 @@ class RemoteDeliveryContract:
                 for table in ('notification_outbox', 'notification_outbox_attempts', 'notification_deliveries',
                     'notification_remote_bindings', 'notification_transport_limits', 'notification_dispatch_cadence', 'notification_admission_policies')}
 
+    def test_startup_pin_conflict_rolls_back_all_destinations_and_allows_retry(self):
+        repo = self.remote_repo()
+        settings = dict(network_scope="lab", cadence=DispatchCadence(), now=NOW)
+        repo.configure_pinned_destinations(bindings={"second": BINDING}, **settings)
+        before = self.remote_rows()
+        changed = RemoteBinding.telegram("765432", "-100999")
+        with self.assertRaises(StorageError):
+            repo.configure_pinned_destinations(bindings={"first": changed, "second": changed}, **settings)
+        self.assertEqual(self.remote_rows(), before)
+        bindings = {"first": changed, "second": BINDING}
+        repo.configure_pinned_destinations(bindings=bindings, **settings)
+        for label, binding in bindings.items():
+            self.assertEqual(repo.get_remote_binding(network_scope="lab", destination=label), binding)
+        saved = self.remote_rows()
+        repo.configure_pinned_destinations(bindings=bindings, **settings)
+        self.assertEqual(self.remote_rows(), saved)
+
     def test_remote_configuration_requires_existing_policies_and_never_backfills_unbound_jobs(self):
         repo = self.remote_repo()
         with self.assertRaises(StorageError):repo.configure_remote_binding(network_scope='lab', destination='telegram-v1', binding=BINDING, now=NOW)

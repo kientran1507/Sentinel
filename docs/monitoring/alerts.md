@@ -71,6 +71,11 @@ responses. The `presence-cooldown` mode pins configured recipients at startup an
 
 ### Device reconnect notifications
 
+At startup, Sentinel saves the configured recipients, cooldown policies and send
+intervals in one database transaction. If a saved recipient conflicts with the
+configuration, startup fails and the database rolls back the whole set. Correct
+the conflicting setting and retry startup.
+
 Set `SENTINEL_NOTIFICATION_MODE=presence-cooldown` in the configuration for a future rollout.
 Discord requires both the webhook and its expected numeric channel ID. Telegram requires the bot token and numeric chat ID.
 The runtime keeps device transitions in history, admits the first offline and first recovery per device and destination,
