@@ -125,8 +125,9 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement controlled shared transport groups and response-driven cooldowns/blocks; 973-test cross-backend regression passed.
 - [x] Exercise the runtime shutdown path during an active send and process loss before completion on disposable SQLite. Verify two backlogged aliases alternate across idle sweeps in a single dispatcher. [Worker behavior](docs/monitoring/alerts.md#device-reconnect-notifications)
 - [x] Verify shared-limit scheduling against disposable PostgreSQL. All 998 cases passed, including 336 PostgreSQL executions.
-- [ ] Rehearse the deployment stop grace period and lease timing, and validate operator recovery of persistent shared blocks before activation.
-- [ ] Validate rollout, recovery and compatibility before any production migration.
+- [x] Rehearse the configured stop grace period with a disposable worker, verify continued processing after lease expiry on PostgreSQL, and verify audited release of persistent shared blocks. [Pi acceptance](docs/development/milestone-4-remote-delivery.md#pi-acceptance-on-25-november-2026)
+- [x] Rehearse the PostgreSQL 14-to-15 application schema upgrade from a restored backup with queued work, an uncertain send and a prior block.
+- [ ] Verify the intended deployment configuration, candidate runtime and rollback procedure against the deployment baseline before migrating production.
 
 ## Milestone 5: API and Dashboard
 

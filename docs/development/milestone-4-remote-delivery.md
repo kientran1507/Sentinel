@@ -234,6 +234,22 @@ The owner independently saw it in the intended channel. The expected channel ID
 was supplied for this run only. Queue rollout and Telegram delivery were outside
 this check.
 
+The 1,002-case recovery suite passed on the Pi, including all 337 PostgreSQL
+executions. An earlier run exhausted its disposable database disk during setup
+for five cases. The successful rerun used the same source and a fresh 240 MiB
+database filesystem. Both runs completed cleanup.
+
+A separate PostgreSQL rehearsal backed up a schema-14 database with queued
+work, an uncertain send and a provider block. The restored copy upgraded to
+schema 15 and retained the delivery state. Two concurrent release requests for
+one preview produced one winner and one audit record. The CLI used a fixture
+administrator identity. The original backup source was checked afterwards.
+
+If a worker disappears during delivery, its claim holds the shared slot until
+expiry. In the PostgreSQL rehearsal another job waited at 59 seconds and could
+send at 60 seconds. The interrupted job stayed uncertain through another poll.
+An explicit provider block still requires the administrator review above.
+
 ## Validation
 
 Twelve HTTP/model tests passed entirely with synthetic replies, including URL and
@@ -257,5 +273,4 @@ Frozen source, execution review and private results are retained in
 It uses existing pinned images, network none, fixture credentials/transports,
 temporary databases and a 640 MiB combined memory limit, with guarded cleanup.
 Wrapper syntax, nine isolation/cleanup checks and Python 3.10 syntax/compilation
-passed. Live credential validity, external permissions, metadata probes and real
-notification delivery remain untested and unexecuted. Milestone 4 is ongoing.
+passed. This historical run used fixture credentials. The later Discord confirmation is recorded above.
