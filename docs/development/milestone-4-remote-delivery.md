@@ -160,6 +160,17 @@ formatters were extracted for reuse without changing legacy payloads. New adapte
 are not registered in environment-based sending, CLI startup or a background
 worker. Queue intake does not automatically configure remote pins or pacing.
 
+## Runtime follow-up
+
+The opt-in device notification runtime now polls the dispatcher. A stop request
+during a send allows its outcome to commit before cleanup. A local process
+rehearsal delivered SIGTERM inside a fixture sender and observed one sent job
+and one queued job in SQLite. A separate abrupt-exit regression observed the
+interrupted job become uncertain after lease expiry. Single-dispatcher rotation
+was also checked with two backlogged destinations sharing one provider limit.
+The local worker regression run passed 662 cases. The 336 PostgreSQL cases
+require the separate disposable-database run. [Runtime workflow](../monitoring/alerts.md#device-reconnect-notifications)
+
 ## Validation
 
 Twelve HTTP/model tests passed entirely with synthetic replies, including URL and

@@ -122,7 +122,8 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement the owner-selected per-device [offline/recovery cooldown](docs/development/milestone-4-presence-cooldown.md); 871 tests passed, including 291 PostgreSQL cases, with no skips.
 - [x] Implement explicit durable [destination dispatch cadence](docs/development/milestone-4-dispatch-cadence.md); 900 tests passed, including 305 PostgreSQL cases, with no skips.
 - [x] Implement controlled shared transport groups and response-driven cooldowns/blocks; 973-test cross-backend regression passed.
-- [ ] Review persistent-block recovery, worker lifecycle, leases and scheduling fairness before activation.
+- [x] Exercise the runtime shutdown path during an active send and process loss before completion on disposable SQLite. Verify two backlogged aliases alternate across idle sweeps in a single dispatcher. [Worker behavior](docs/monitoring/alerts.md#device-reconnect-notifications)
+- [ ] Validate worker behavior on disposable PostgreSQL and review deployment stop timeouts, leases and persistent shared-block recovery before activation.
 - [ ] Validate rollout, recovery and compatibility before any production migration.
 
 ## Milestone 5: API and Dashboard
