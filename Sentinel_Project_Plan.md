@@ -117,6 +117,7 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement explicit [queue-only intake](docs/development/milestone-4-queue-intake.md) with no immediate-send fallback; 927 tests passed, including 315 PostgreSQL cases, with no skips.
 - [x] Implement explicit [remote identity pins and conservative provider outcomes](docs/development/milestone-4-remote-delivery.md); 973 tests passed, including 332 PostgreSQL cases, with no skips.
 - [x] Verify the live Discord binding with one provider-confirmed test message observed in the intended channel.
+- [x] Verify that a conflict in one notification destination rolls back the entire startup configuration and that correcting it allows a retry. The isolated Pi suite passed all 1,004 cases, including 338 PostgreSQL executions, at local implementation commit `6105f26`.
 - [ ] Validate deployment configuration and worker integration before queue activation. Live Telegram validation is pending if selected for rollout.
 - [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md).
 - [x] Implement safe operator queue inspection; [847 tests passed, including 280 PostgreSQL cases, with no skips](docs/development/milestone-4-outbox-inspection.md).
