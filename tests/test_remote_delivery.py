@@ -34,6 +34,27 @@ class RemoteDeliveryContract:
         repo.configure_cadence(network_scope=scope, destination=destination, provider=binding.provider, policy=DispatchCadence(), now=NOW)
         return repo.configure_remote_binding(network_scope=scope, destination=destination, binding=binding, now=NOW)
 
+    def test_poller_shares_slots_between_backlogged_aliases_across_idle_sweeps(self):
+        now = NOW
+        senders = {}
+        delivered = []
+        for label in ("first", "second"):
+            sender = Mock()
+            sender.name = "telegram"
+            sender.binding = BINDING
+            sender.send.side_effect = lambda alert: delivered.append(alert.alert_id)
+            senders[label] = sender
+            for number in range(3):
+                self.remote_job(key=f"{label}-{number}", destination=label)
+            self.remote_pin(destination=label)
+        worker = OutboxDispatcher(self.remote_repo(), network_scope="lab",
+                                  destinations=senders, clock=lambda: now)
+        for second in range(61):
+            now = NOW + timedelta(seconds=second)
+            worker.poll_configured_destinations()
+        self.assertEqual([key.split("-")[0] for key in delivered], ["first", "second"] * 3)
+        self.assertEqual(len(set(delivered)), 6)
+
     def remote_dispatcher(self, sender, now=NOW, scope='lab', destination='telegram-v1', repository=None):
         return OutboxDispatcher(repository or self.remote_repo(), network_scope=scope, destinations={destination: sender}, clock=lambda: now)
 

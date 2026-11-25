@@ -1,5 +1,6 @@
-"""Explicit bounded dispatch, never registered as a runtime/background worker."""
+"""Bounded notification dispatch for explicit calls and runtime polling."""
 import logging
+from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from types import MappingProxyType
@@ -32,6 +33,7 @@ class OutboxDispatcher:
             if not callable(getattr(provider, "send", None)):
                 raise ValueError("destination requires a provider")
         self.destinations = MappingProxyType(bindings)
+        self._poll_order = deque(bindings)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.lease_seconds = lease_seconds
 
@@ -73,14 +75,23 @@ class OutboxDispatcher:
             raise RuntimeError("dispatch completion is unavailable")
         return DispatchResult(saved, True)
 
-    def poll_configured_destinations(self):
+    def poll_configured_destinations(self, *, should_stop=None):
         """Give each configured destination one turn, independently of other queues."""
-        for label in self.destinations:
+        # Keep the next turn through idle sweeps while a shared provider limit is active.
+        advanced = False
+        for index, label in enumerate(tuple(self._poll_order)):
+            if should_stop is not None and should_stop():
+                return
             try:
                 now = self.clock()
                 self.repository.expire_claims(network_scope=self.scope, destination=label, now=now)
                 for job in self.repository.due(network_scope=self.scope, destination=label, now=now, limit=1):
-                    self.dispatch_one(job.job_id)
+                    if should_stop is not None and should_stop():
+                        return
+                    result = self.dispatch_one(job.job_id)
+                    if result.attempted and not advanced:
+                        self._poll_order.rotate(-(index + 1))
+                        advanced = True
             except Exception as exc:
                 logger.error("Dispatch poll failed: destination=%s error=%s", label, type(exc).__name__)
 

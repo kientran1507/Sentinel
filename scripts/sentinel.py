@@ -564,20 +564,34 @@ def run_runtime(output: TextIO = sys.stdout, *, collector_failure_rule: Collecto
         return 1
 
     print("Sentinel starting...", file=output)
+    stopping = False
+
+    def request_stop(signum, frame):
+        nonlocal stopping
+        stopping = True
+
+    previous_handlers = {}
     try:
+        if threading.current_thread() is threading.main_thread():
+            for sig in (signal.SIGTERM, signal.SIGINT):
+                previous_handlers[sig] = signal.signal(sig, request_stop)
         runtime.start()
         print("Discovery: started", file=output)
         print("Monitor: started", file=output)
         print("Command services: started", file=output)
         print("Sentinel is running", file=output)
-        while True:
+        while not stopping:
             time.sleep(1)
-            if runtime.dispatcher is not None:
-                runtime.dispatcher.poll_configured_destinations()
+            if runtime.dispatcher is not None and not stopping:
+                runtime.dispatcher.poll_configured_destinations(should_stop=lambda: stopping)
     except KeyboardInterrupt:
         print("\nStopping Sentinel...", file=output)
     finally:
-        runtime.stop()
+        try:
+            runtime.stop()
+        finally:
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
     print("Sentinel stopped", file=output)
     return 0
 

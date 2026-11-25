@@ -80,6 +80,16 @@ for inspection through `/outbox`; a restart preserves the timer and pending jobs
 fails configuration. Falling back to `immediate` stops queue processing and bypasses the cooldown for new alerts.
 Security findings stay in `/findings`.
 
+On a normal service stop (SIGTERM or Ctrl+C in the main CLI), the dispatcher
+finishes recording the current send and checks for shutdown before starting
+another job. Allow the service manager enough time for the provider call and
+storage cleanup. A forced exit can still leave a job in flight.
+
+Within one running dispatcher, the destination after the first attempted send
+gets the first turn on the next sweep. Idle sweeps preserve that turn while
+a provider is rate-limited. Restart resets the polling order. The database
+continues to enforce the shared sending limit across restarts.
+
 If the worker exits while a sender is handling a message, the job can still
 show `in_flight` after restart. Once its lease expires, the next poll marks it
 `uncertain`. The original attempt stays in the delivery history and subsequent

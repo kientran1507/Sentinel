@@ -1,12 +1,14 @@
 """Observe a dispatch process exiting between provider acceptance and local completion."""
 import os
+import signal
 import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import timedelta
 from pathlib import Path
-from unittest.mock import Mock
+from io import StringIO
+from unittest.mock import Mock, patch
 
 from services.alerting.dispatch import OutboxDispatcher
 from services.storage import DeliveryRepository, OutboxRepository, SQLiteStorage
@@ -29,6 +31,40 @@ def dispatch_until_provider_exit(database, receipt):
 
 
 class TestDispatchRestart(unittest.TestCase):
+    def test_runtime_stop_during_send_commits_result_and_leaves_next_destination_queued(self):
+        from scripts.sentinel import run_runtime
+
+        with tempfile.TemporaryDirectory() as directory:
+            storage = SQLiteStorage(Path(directory) / "queue.sqlite")
+            storage.initialize()
+            self.addCleanup(storage.close)
+            repo = OutboxRepository(storage)
+            jobs = [repo.enqueue(network_scope="lab", destination=label, provider="telegram",
+                                 snapshot=snapshot(), created_at=NOW) for label in ("first", "next")]
+            original = signal.getsignal(signal.SIGTERM)
+            first, second = Mock(), Mock()
+            first.name = second.name = "telegram"
+
+            def stop_during_send(alert):
+                handler = signal.getsignal(signal.SIGTERM)
+                self.assertIsNot(handler, original)
+                handler(signal.SIGTERM, None)
+
+            first.send.side_effect = stop_during_send
+            runtime = Mock()
+            runtime.dispatcher = OutboxDispatcher(repo, network_scope="lab", clock=lambda: NOW,
+                                                  destinations={"first": first, "next": second})
+            with patch("scripts.sentinel.configure_logging"), \
+                    patch("scripts.sentinel.create_runtime", return_value=runtime), \
+                    patch("scripts.sentinel.time.sleep", side_effect=[None, KeyboardInterrupt]):
+                self.assertEqual(run_runtime(StringIO()), 0)
+            self.assertIs(signal.getsignal(signal.SIGTERM), original)
+            runtime.stop.assert_called_once_with()
+            second.send.assert_not_called()
+            records = [repo.get(job.job_id, network_scope="lab") for job in jobs]
+            self.assertEqual([(job.status.value, job.attempt_count) for job in records],
+                             [("sent", 1), ("queued", 0)])
+
     def test_exit_after_acceptance_preserves_one_attempt_across_worker_restart(self):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "queue.sqlite"
