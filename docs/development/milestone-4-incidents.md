@@ -59,6 +59,10 @@ same failed logins. Inspect each finding and use `/link-finding` if both belong
 in your case. A shared device or a nearby timestamp alone produces no suggestion.
 Case membership stays under operator control.
 
+The isolated Pi run for commit `edfece9` passed all 994 tests, including 335
+PostgreSQL cases, with zero skips. The 141 frozen Python files matched that
+commit and both temporary containers and their socket volume were cleaned up.
+
 ## Identity, retries and lifecycle
 
 Incident identity derives from the exact network scope and a stable case key.

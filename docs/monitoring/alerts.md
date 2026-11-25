@@ -80,6 +80,16 @@ for inspection through `/outbox`; a restart preserves the timer and pending jobs
 fails configuration. Falling back to `immediate` stops queue processing and bypasses the cooldown for new alerts.
 Security findings stay in `/findings`.
 
+If the worker exits while a sender is handling a message, the job can still
+show `in_flight` after restart. Once its lease expires, the next poll marks it
+`uncertain`. The original attempt stays in the delivery history and subsequent
+polls skip this job. Check the destination before deciding how to follow up.
+
+A disposable SQLite regression exercises the process exit immediately after a
+fixture sender records receipt. It reopens the database and checks the job and
+attempt before expiry, at expiry and an hour after the original claim.
+
+
 ```text
 sentinel notification test --provider discord
 sentinel notification test --provider telegram
