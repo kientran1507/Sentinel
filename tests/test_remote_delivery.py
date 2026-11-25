@@ -151,6 +151,13 @@ class RemoteDeliveryContract:
         rotated.send.assert_not_called()
         self.assertTrue(self.remote_repo().inspect_transport(network_scope='lab', destination='telegram-new-v1')['blocked'])
 
+        handler = CommandHandler(DeviceRegistry(), outbox_repository=self.remote_repo(), detection_scope="lab",
+                                 allowed_users={"telegram": {"10"}})
+        detail = handler.handle("/outbox-job " + alias.job_id, platform="telegram", user_id="10")
+        self.assertTrue(detail.ok)
+        self.assertIn("blocked until operator review", detail.text)
+        self.assertNotIn("Shared provider next eligible", detail.text)
+
     def test_remote_concurrent_aliases_in_other_scopes_share_one_exclusive_account_slot(self):
         jobs = [self.remote_job(), self.remote_job('second', network_scope='other', destination='telegram-alias-v1')]
         self.remote_pin(); self.remote_pin(scope='other', destination='telegram-alias-v1')

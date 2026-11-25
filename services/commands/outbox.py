@@ -136,8 +136,10 @@ class OutboxCommands:
         else:
             lines.append("Dispatch pacing is not configured.")
         if transport:
-            lines.extend(['Remote binding pinned; ' + ('blocked pending review' if transport['blocked'] else 'not blocked'),
-                          'Shared provider next eligible ' + transport['next_allowed_at']])
+            if transport["blocked"]:
+                lines.append("Remote binding pinned. Shared sending is blocked until operator review.")
+            else:
+                lines.extend(["Remote binding pinned.", "Shared provider next eligible " + transport["next_allowed_at"]])
         else:
             lines.append('Remote binding is not configured.')
         if job["status"] == "uncertain":

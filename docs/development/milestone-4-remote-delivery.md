@@ -190,6 +190,21 @@ Keep automatic sending paused for that group pending operator review. Clearing a
 shared block requires a recovery procedure with authority over the affected
 group. The scoped job inspection command grants read access only.
 
+### Pi acceptance on 25 November 2026
+
+The owner inspected the running container and confirmed a 45-second stop timeout
+with no custom stop signal. A disposable subprocess received SIGTERM from its
+parent during a four-second simulated send and exited in 4.12 seconds. Reopening
+SQLite showed one sent job and one queued job. This measured the CLI loop,
+dispatch and database close with fixture services. Full deployment shutdown
+under slow network and database conditions still needs a rehearsal.
+
+The pinned Discord sender verified the intended channel and webhook, posted one
+labelled fixture notification, and validated the provider's message confirmation.
+The owner independently saw it in the intended channel. The expected channel ID
+was supplied for this run only. Queue rollout and Telegram delivery were outside
+this check.
+
 ## Validation
 
 Twelve HTTP/model tests passed entirely with synthetic replies, including URL and

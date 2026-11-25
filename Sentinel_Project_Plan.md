@@ -116,7 +116,8 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement explicit durable dispatch and conservative uncertain-outcome handling with bounded attempts; [530 unit/SQLite tests passed](docs/development/milestone-4-outbox.md).
 - [x] Implement explicit [queue-only intake](docs/development/milestone-4-queue-intake.md) with no immediate-send fallback; 927 tests passed, including 315 PostgreSQL cases, with no skips.
 - [x] Implement explicit [remote identity pins and conservative provider outcomes](docs/development/milestone-4-remote-delivery.md); 973 tests passed, including 332 PostgreSQL cases, with no skips.
-- [ ] Validate real remote bindings and complete reviewed worker integration before queued delivery activation.
+- [x] Verify the live Discord binding with one provider-confirmed test message observed in the intended channel.
+- [ ] Validate deployment configuration and worker integration before queue activation. Live Telegram validation is pending if selected for rollout.
 - [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md).
 - [x] Implement safe operator queue inspection; [847 tests passed, including 280 PostgreSQL cases, with no skips](docs/development/milestone-4-outbox-inspection.md).
 - [x] Implement the owner-selected per-device [offline/recovery cooldown](docs/development/milestone-4-presence-cooldown.md); 871 tests passed, including 291 PostgreSQL cases, with no skips.
