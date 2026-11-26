@@ -8,6 +8,13 @@ key/value configuration file before running the selected command. Existing proce
 environment values take precedence over file entries. Keep credential files outside
 the build context and readable by the configured service UID or GID.
 
+Set `SENTINEL_NETWORK_SCOPE` in the runtime configuration to the scope that owns
+the existing findings and inventory observations. The optional collector uses
+`SENTINEL_SCOPE` from Compose settings for its own command. Earlier deployment
+templates injected the collector setting into the runtime environment. When
+moving from one of those templates, verify the runtime file contains the intended
+scope. With an absent or empty runtime scope, Sentinel defaults to `default`.
+
 The [Dockerfile](../../infrastructure/docker/Dockerfile) builds the Python package
 with locked dependencies. The [settings example](../../infrastructure/docker/compose.settings.example)
 lists the nonsecret values needed to render both profiles. On a Pi, validate the

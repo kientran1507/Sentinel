@@ -2,6 +2,7 @@
 SENTINEL_IMAGE=sentinel:local
 SENTINEL_UID=10001
 SENTINEL_GID=10001
+# Scope for the optional SSH collector only. Set SENTINEL_NETWORK_SCOPE in the runtime configuration.
 SENTINEL_SCOPE=lab
 SENTINEL_COLLECTOR_ID=pi-container
 SENTINEL_HOST_IP=198.51.100.5

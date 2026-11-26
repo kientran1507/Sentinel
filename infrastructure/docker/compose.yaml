@@ -30,7 +30,6 @@ services:
     command: [sentinel, start]
     environment:
       SENTINEL_CONFIG_FILE: /run/secrets/runtime_config
-      SENTINEL_NETWORK_SCOPE: ${SENTINEL_SCOPE:?Set SENTINEL_SCOPE}
     secrets: [runtime_config]
 
   ssh-collector:

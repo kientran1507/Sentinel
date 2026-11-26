@@ -309,6 +309,11 @@ with these changes:
 - Omit `TELEGRAM_CHAT_ID` from both the candidate file and its process
   environment. A Telegram bot token and user allowlist can still serve commands.
   Preserve the command allowlists and existing monitoring scope.
+- Keep the integrated runtime in `default` and the optional SSH lab in `lab`.
+  Rendering the old Compose file with the saved settings would inject `lab`
+  into the runtime environment and override its protected file. The corrected
+  Compose file takes the runtime scope from that file and still passes `lab`
+  to the SSH collector.
 
 The live Discord acceptance covered one labelled test message. Enabling routine
 delivery, selecting a maintenance window and applying the database upgrade are
