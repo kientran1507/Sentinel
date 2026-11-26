@@ -1,0 +1,10 @@
+# Offline rehearsal from an existing Sentinel image with the same locked dependencies.
+ARG SENTINEL_BASE_IMAGE
+FROM ${SENTINEL_BASE_IMAGE}
+USER root
+COPY sentinel-*.whl /tmp/sentinel-wheel/
+RUN /opt/venv/bin/python -m pip install --no-index --no-deps --no-compile \
+        --force-reinstall /tmp/sentinel-wheel/*.whl \
+    && /opt/venv/bin/python -m pip check \
+    && rm -r /tmp/sentinel-wheel
+USER 10001:10001

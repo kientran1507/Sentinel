@@ -177,6 +177,7 @@ def build_parser() -> argparse.ArgumentParser:
     host_options.add_argument("--ssh-port", type=partial(_bounded_positive_integer, maximum=65535), default=22)
     host_options.add_argument("--lookback-minutes", type=partial(_bounded_positive_integer, maximum=43200), default=5)
     host_options.add_argument("--limit", type=partial(_bounded_positive_integer, maximum=10000), default=500)
+    host_options.add_argument("--journal-directory", help="Read SSH records from a mounted journal directory")
     host = subparsers.add_parser("host-snapshot", parents=[host_options], help="Read one bounded host telemetry snapshot")
     host.add_argument("--events", action="store_true", help="Write canonical JSONL to stdout and source status to stderr")
     host.add_argument("--input", help="Read an existing source export instead of executing a command")
@@ -289,7 +290,7 @@ def host_watch(args, *, output):
             sources, scope=args.scope, collector=args.collector_id, host_ip=args.host_ip,
             ssh_port=args.ssh_port, lookback_minutes=args.lookback_minutes, limit=args.limit,
             pending_limit=args.pending_limit, storage_factory=storage_factory if args.apply else None,
-            collect=collect_host,
+            collect=collect_host, journal_directory=args.journal_directory,
         )
     except ValueError:
         print("Invalid host watch settings.", file=output)
@@ -337,7 +338,7 @@ def host_snapshot(args, *, output):
     try:
         reports = [collect_host(source, scope=args.scope, collector=args.collector_id, host_ip=args.host_ip,
                                 ssh_port=args.ssh_port, lookback_minutes=args.lookback_minutes, limit=args.limit,
-                                input_path=args.input, timestamp=args.observed_at)
+                                input_path=args.input, timestamp=args.observed_at, journal_directory=args.journal_directory)
                    for source in sources]
     except ValueError:
         print("Invalid host collection settings.", file=output)

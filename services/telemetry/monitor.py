@@ -25,7 +25,7 @@ class HostPoll:
 class HostMonitor:
     def __init__(self, sources, *, scope, collector, host_ip=None, ssh_port=22,
                  lookback_minutes=5, limit=500, pending_limit=5000,
-                 storage_factory=None, collect=collect_host):
+                 storage_factory=None, collect=collect_host, journal_directory=None):
         sources = tuple(sources)
         if not sources or any(source not in (*SOURCES, *OPTIONAL_SOURCES) for source in sources):
             raise ValueError("choose supported host sources")
@@ -37,6 +37,8 @@ class HostMonitor:
         self.sources = tuple(dict.fromkeys(sources))
         self.options = dict(scope=scope, collector=collector, host_ip=host_ip, ssh_port=ssh_port,
                             lookback_minutes=lookback_minutes, limit=limit)
+        if journal_directory is not None:
+            self.options["journal_directory"] = journal_directory
         self.scope = scope
         self.pending_limit = pending_limit
         self.storage_factory = storage_factory
