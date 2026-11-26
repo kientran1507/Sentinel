@@ -102,7 +102,7 @@ ARP/ICMP discovery alone cannot establish scan, authentication, or traffic-based
 
 Add acknowledgement, resolution, related-alert correlation, incident timelines, and investigation context. Preserve underlying alerts and events. Add notification retries, delivery history, storm prevention, and severity policies. Extract the notifier only after its responsibilities and contract are clear.
 
-Status: in progress since 2026-11-18. The [acknowledgement slice](docs/development/milestone-4-acknowledgement.md) adds first-review audits; the [incident slice](docs/development/milestone-4-incidents.md) adds explicit scoped cases, finding links and investigation timelines. No production deployment or migration has run.
+Development and isolated Pi acceptance completed on 2026-11-26. The [acknowledgement slice](docs/development/milestone-4-acknowledgement.md) adds first-review audits; the [incident slice](docs/development/milestone-4-incidents.md) adds explicit scoped cases, finding links and investigation timelines. No production deployment or migration has run.
 
 - [x] Define acknowledgement separately from resolution and immutable detection evidence.
 - [x] Implement scoped first-review persistence, actor/reason/time validation, and additive development migrations.
@@ -128,7 +128,7 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Verify shared-limit scheduling against disposable PostgreSQL. All 998 cases passed, including 336 PostgreSQL executions.
 - [x] Rehearse the configured stop grace period with a disposable worker, verify continued processing after lease expiry on PostgreSQL, and verify audited release of persistent shared blocks. [Pi acceptance](docs/development/milestone-4-remote-delivery.md#pi-acceptance-on-25-november-2026)
 - [x] Rehearse the PostgreSQL 14-to-15 application schema upgrade from a restored backup with queued work, an uncertain send and a prior block.
-- [ ] Confirm the final candidate with the missing-Discord-pin fix against a restored deployed-version database and complete its cross-backend suite. The preceding candidate passed the schema-5 upgrade and rollback rehearsal.
+- [x] Verify the final candidate rejects a missing Discord channel ID before migration, upgrades a restored schema-5 database, and allows rollback from backup. All 1,012 cases passed, including 338 PostgreSQL executions. [Final Pi acceptance](docs/development/milestone-4-remote-delivery.md#final-pi-acceptance)
 
 ## Milestone 5: API and Dashboard
 

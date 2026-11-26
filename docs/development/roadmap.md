@@ -36,7 +36,9 @@ Bounded retries report capacity loss; process exit loses pending in-memory data.
 Production service configuration and retention scheduling stay owner-managed.
 [Host telemetry](../monitoring/host-telemetry.md)
 
-## Milestone 4 In Progress
+## Milestone 4 Development Acceptance Complete
+
+The final Pi rehearsal and 1,012-case regression passed on 26 November 2026. Production activation is a separate decision. The following entries record the earlier checkpoints. [Final Pi acceptance](milestone-4-remote-delivery.md#final-pi-acceptance)
 
 The [first acknowledgement slice](milestone-4-acknowledgement.md), started
 2026-11-18, implements a scoped first-review audit, authorized commands and

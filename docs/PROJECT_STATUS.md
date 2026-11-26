@@ -18,8 +18,7 @@ The deployment branch includes the Pi container entry point and mounted journal 
 option used by the saved Compose file. The latest local package check started
 `sentinel start` with a fixture configuration, verified a Discord-only destination
 on restored SQLite and exited cleanly on SIGTERM. A missing Discord recipient pin
-was rejected before any schema change. The last complete two-backend regression
-before the packaging changes passed 1,004 cases. [Deployment baseline and intended settings](development/milestone-4-remote-delivery.md#deployment-baseline-check-on-26-november-2026)
+was rejected before any schema change. The final Pi rehearsal and all 1,012 regression cases passed, including 338 PostgreSQL executions. Milestone 4 development acceptance is complete. [Deployment baseline and intended settings](development/milestone-4-remote-delivery.md#deployment-baseline-check-on-26-november-2026)
 
 ## Milestone Position
 
@@ -31,7 +30,7 @@ Milestone 3's foundation adds PostgreSQL migration 4 / SQLite schema 8 for findi
 
 ## Implemented
 
-Milestone 4 started on 2026-11-18 with [finding acknowledgement](development/milestone-4-acknowledgement.md): independent first-review audits, scoped authorized commands and additive PostgreSQL 6 / SQLite 10 development schemas. Four model tests, nine backend-focused SQLite checks and the owner accepted-image regression pass (455 passed, 189 PostgreSQL skips, zero errors/failures). PostgreSQL was initially skipped in the first-slice record; the cross-backend follow-up below closes that gate. Production remains unchanged; Milestone 4 is not complete.
+Milestone 4 started on 2026-11-18 with [finding acknowledgement](development/milestone-4-acknowledgement.md): independent first-review audits, scoped authorized commands and additive PostgreSQL 6 / SQLite 10 development schemas. Four model tests, nine backend-focused SQLite checks and the owner accepted-image regression pass (455 passed, 189 PostgreSQL skips, zero errors/failures). PostgreSQL was initially skipped in the first-slice record; the cross-backend follow-up below closes that gate. This was the initial checkpoint. The final Pi acceptance is recorded above.
 
 The [incident slice](development/milestone-4-incidents.md) adds operator-created
 cases, finding links, notes, immutable audit timelines and scoped resolution.

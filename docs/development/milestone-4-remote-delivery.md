@@ -328,3 +328,19 @@ with these changes:
 The live Discord acceptance covered one labelled test message. Enabling routine
 delivery, selecting a maintenance window and applying the database upgrade are
 separate deployment decisions. Security findings remain in `/findings`.
+
+### Final Pi acceptance
+
+On 26 November 2026 the owner ran the final rehearsal with the application from
+commit `cd6b2e8` and image
+`sha256:9a6e5ec6e542f1fe483e82bdb13521c2fa7a196e0050186291a799c42eb8eaf7`.
+A missing expected Discord channel ID left PostgreSQL application schema 5
+intact. Valid settings upgraded the restored database to schema 15 and preserved
+the seeded event. After worker restart the interrupted message stayed uncertain
+with one attempt. Shutdown exited cleanly. The old image rejected schema 15
+and read the event from the separately restored schema-5 backup.
+
+The full suite passed all 1,012 cases, including 338 PostgreSQL executions, with
+zero failures, errors or skips. Both fixtures reported successful cleanup.
+This closes Milestone 4 development acceptance. Production activation requires
+a separate maintenance window, backup and deployment decision.
