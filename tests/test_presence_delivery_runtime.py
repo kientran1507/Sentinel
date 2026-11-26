@@ -1,5 +1,6 @@
 """Device presence through admission, restart and dispatch on disposable storage."""
 import os
+import sqlite3
 import ssl
 import tempfile
 import unittest
@@ -33,6 +34,22 @@ class TestPresenceDeliveryRuntime(unittest.TestCase):
             os.environ.update(ZTE_ROUTER_URL="http://fixture.invalid", ZTE_VERIFY_TLS="true")
             with self.assertRaises(RuntimeError):
                 configured_router_client()
+
+    def test_invalid_destination_or_mode_leaves_existing_database_untouched(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "before-upgrade.db"
+            with sqlite3.connect(database) as connection:
+                connection.execute("CREATE TABLE fixture_marker (value INTEGER)")
+                connection.execute("INSERT INTO fixture_marker VALUES (17)")
+            original = database.read_bytes()
+            settings = dict(SENTINEL_DATABASE_PATH=str(database), ZTE_ROUTER_URL="http://fixture.invalid",
+                            ZTE_USERNAME="fixture", ZTE_PASSWORD="fixture", DISCORD_WEBHOOK_URL=DISCORD_URL)
+            for mode in ("presence-cooldown", "misspelled"):
+                with self.subTest(mode=mode), patch.dict(os.environ, settings, clear=True):
+                    os.environ["SENTINEL_NOTIFICATION_MODE"] = mode
+                    with self.assertRaises(ValueError):
+                        create_runtime()
+                    self.assertEqual(database.read_bytes(), original)
 
     def test_twenty_presence_transitions_keep_history_and_deliver_first_pair_across_restart(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, dict(

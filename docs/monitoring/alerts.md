@@ -71,6 +71,10 @@ responses. The `presence-cooldown` mode pins configured recipients at startup an
 
 ### Device reconnect notifications
 
+Before opening the database, Sentinel checks the notification mode and validates
+the configured cooldown recipients. For example, a missing expected Discord
+channel ID causes startup to exit before it can upgrade an older database.
+
 At startup, Sentinel saves the configured recipients, cooldown policies and send
 intervals in one database transaction. If a saved recipient conflicts with the
 configuration, startup fails and the database rolls back the whole set. Correct

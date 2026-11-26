@@ -475,7 +475,7 @@ def refresh_registry() -> DeviceRegistry:
     return registry
 
 
-def configured_presence_delivery(storage, scope):
+def configured_presence_senders():
     senders = {}
     if os.getenv("DISCORD_WEBHOOK_URL") or os.getenv("DISCORD_EXPECTED_CHANNEL_ID"):
         senders["presence-discord-v1"] = DiscordQueueSender(
@@ -485,6 +485,10 @@ def configured_presence_delivery(storage, scope):
             os.getenv("TELEGRAM_BOT_TOKEN"), os.environ["TELEGRAM_CHAT_ID"])
     if not senders:
         raise ValueError("Cooldown mode requires at least one configured outbound destination")
+    return senders
+
+
+def configured_presence_delivery(storage, scope, senders):
     policy = AdmissionPolicy(presence_cooldown_seconds=600)
     repository = OutboxRepository(storage, admission_policy=policy)
     configuration = QueueConfiguration(
@@ -502,6 +506,11 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
         raise ValueError("queued_delivery requires a validated QueueConfiguration")
     client = configured_router_client()
 
+    mode = os.getenv("SENTINEL_NOTIFICATION_MODE", "immediate").strip().lower()
+    if mode not in {"immediate", "presence-cooldown"}:
+        raise ValueError("Unsupported SENTINEL_NOTIFICATION_MODE")
+    senders = configured_presence_senders() if queued_delivery is None and mode == "presence-cooldown" else None
+
     storage = PostgreSQLStorage() if get_storage_backend() == "postgresql" else SQLiteStorage()
     storage.initialize()
     try:
@@ -511,14 +520,11 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
         )
         registry = DeviceRegistry()
         presence_tracker = PresenceTracker(registry)
-        mode = os.getenv("SENTINEL_NOTIFICATION_MODE", "immediate").strip().lower()
-        if mode not in {"immediate", "presence-cooldown"}:
-            raise ValueError("Unsupported SENTINEL_NOTIFICATION_MODE")
         dispatcher = None
         event_bus = EventBus(asynchronous=mode != "presence-cooldown")
         alert_history = AlertHistory()
-        if queued_delivery is None and mode == "presence-cooldown":
-            notification_manager, dispatcher = configured_presence_delivery(storage, persistence.assets.network_scope)
+        if senders is not None:
+            notification_manager, dispatcher = configured_presence_delivery(storage, persistence.assets.network_scope, senders)
         elif queued_delivery is None:
             notification_manager = NotificationManager(audit=persistence.delivery_audit)
             notification_manager.add_from_environment()
