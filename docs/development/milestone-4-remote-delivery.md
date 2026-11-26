@@ -295,6 +295,16 @@ channel ID left the candidate database byte-for-byte unchanged. Supplying the
 fixture channel ID allowed schema 19 initialization and preserved the event. The
 old implementation reopened a restored schema-9 copy and read the same event.
 
+The first Docker rehearsal used the confirmed deployed base image and an offline
+candidate wheel from commit `96ad898`. With the deployed UID/GID, read-only root
+filesystem and 45-second stop timeout, the default entry point started the service
+twice against a restored PostgreSQL fixture. The candidate upgraded application
+schema 5 to 15 and retained a synthetic device event. The second start marked an
+expired delivery uncertain with exactly one attempt. Both stops exited normally.
+The old image rejected the upgraded schema and reopened a separately restored
+schema-5 backup. The original fixture also stayed at schema 5. The runner
+reported successful cleanup. This run predates the missing-channel validation fix.
+
 ### Intended Discord configuration
 
 In the saved runtime configuration, both providers have outbound settings, the
