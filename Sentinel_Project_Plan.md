@@ -118,7 +118,7 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Implement explicit [remote identity pins and conservative provider outcomes](docs/development/milestone-4-remote-delivery.md); 973 tests passed, including 332 PostgreSQL cases, with no skips.
 - [x] Verify the live Discord binding with one provider-confirmed test message observed in the intended channel.
 - [x] Verify that a conflict in one notification destination rolls back the entire startup configuration and that correcting it allows a retry. The isolated Pi suite passed all 1,004 cases, including 338 PostgreSQL executions, at local implementation commit `6105f26`.
-- [ ] Validate deployment configuration and worker integration before queue activation. Live Telegram validation is pending if selected for rollout.
+- [x] Verify the paired Pi startup settings, configuration loader, worker restart and clean stop using the packaged candidate and a disposable PostgreSQL restore. Verify the runtime and collector scopes independently in the rendered Compose configuration. Discord is the selected outbound provider. [Deployment rehearsal](docs/development/milestone-4-remote-delivery.md#deployment-baseline-check-on-26-november-2026)
 - [x] Add admission capacity, cross-alert repeated-alert budgets and severity policies; [550 unit/SQLite tests passed](docs/development/milestone-4-notification-policy.md).
 - [x] Implement safe operator queue inspection; [847 tests passed, including 280 PostgreSQL cases, with no skips](docs/development/milestone-4-outbox-inspection.md).
 - [x] Implement the owner-selected per-device [offline/recovery cooldown](docs/development/milestone-4-presence-cooldown.md); 871 tests passed, including 291 PostgreSQL cases, with no skips.
@@ -128,7 +128,7 @@ Status: in progress since 2026-11-18. The [acknowledgement slice](docs/developme
 - [x] Verify shared-limit scheduling against disposable PostgreSQL. All 998 cases passed, including 336 PostgreSQL executions.
 - [x] Rehearse the configured stop grace period with a disposable worker, verify continued processing after lease expiry on PostgreSQL, and verify audited release of persistent shared blocks. [Pi acceptance](docs/development/milestone-4-remote-delivery.md#pi-acceptance-on-25-november-2026)
 - [x] Rehearse the PostgreSQL 14-to-15 application schema upgrade from a restored backup with queued work, an uncertain send and a prior block.
-- [ ] Verify the intended deployment configuration, candidate runtime and rollback procedure against the deployment baseline before migrating production.
+- [ ] Confirm the final candidate with the missing-Discord-pin fix against a restored deployed-version database and complete its cross-backend suite. The preceding candidate passed the schema-5 upgrade and rollback rehearsal.
 
 ## Milestone 5: API and Dashboard
 
