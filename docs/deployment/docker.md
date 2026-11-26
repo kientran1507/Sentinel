@@ -28,7 +28,15 @@ accepts a wheel built from the candidate revision and a local, verified Sentinel
 base image with compatible dependencies. Its build context should contain only the
 wheel and that Dockerfile. It replaces the installed Sentinel distribution, runs
 `pip check`, and inherits the baseline entry point and default command. Record the
-resulting image ID before testing or selecting it for deployment.
+resulting image ID before testing or selecting it for deployment. For an approved
+cutover, give that image a unique local tag, set `SENTINEL_IMAGE` in a copy of
+the Compose settings, and compare `docker image inspect --format '{{.Id}}'
+CANDIDATE_TAG` with the rehearsed ID. Render the runtime profile using the
+copied settings. Review the image, command, UID/GID, stop timeout, scope source
+and protected file reference. During activation use the existing Compose project
+and the selected local image with `--no-build --pull never`. Starting a second
+runtime against the same database and bot accounts can duplicate monitoring
+events or command responses.
 
 ## Rollback boundary
 
