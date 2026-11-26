@@ -274,3 +274,42 @@ It uses existing pinned images, network none, fixture credentials/transports,
 temporary databases and a 640 MiB combined memory limit, with guarded cleanup.
 Wrapper syntax, nine isolation/cleanup checks and Python 3.10 syntax/compilation
 passed. This historical run used fixture credentials. The later Discord confirmation is recorded above.
+
+## Deployment baseline check on 26 November 2026
+
+Read-only inspection on the Pi identified the running Sentinel and PostgreSQL
+images as the same images used for isolated acceptance. The runtime ran with
+UID 10001, GID 1000, a read-only root filesystem and a 45-second stop timeout.
+Its entry point runs `tini`, then Python's `scripts.container_entrypoint`, which
+loads mounted configuration and executes `sentinel start`. The earlier
+schema-14 upgrade rehearsal covered an intermediate development version. The
+recorded deployed application's PostgreSQL schema is 5.
+
+The current branch now includes the mounted configuration loader and the optional
+collector's `--journal-directory` argument from the accepted deployment archive.
+Both runtime and collector profiles rendered with example settings. A local run
+passed 674 unit/SQLite executions, including startup with a missing recipient
+pin. A separate rehearsal used the old SQLite implementation to create a schema-9
+backup with a synthetic device event. With the candidate wheel, a missing Discord
+channel ID left the candidate database byte-for-byte unchanged. Supplying the
+fixture channel ID allowed schema 19 initialization and preserved the event. The
+old implementation reopened a restored schema-9 copy and read the same event.
+
+### Intended Discord configuration
+
+In the saved runtime configuration, both providers have outbound settings, the
+expected Discord channel ID is absent, and the notification mode is unset. This
+describes the saved file. Process environment settings take precedence. For a
+future Discord-only cooldown rollout, prepare a **separate protected configuration**
+with these changes:
+
+- Select `SENTINEL_NOTIFICATION_MODE=presence-cooldown`.
+- Pair the existing Discord webhook with the independently verified numeric
+  `DISCORD_EXPECTED_CHANNEL_ID`.
+- Omit `TELEGRAM_CHAT_ID` from both the candidate file and its process
+  environment. A Telegram bot token and user allowlist can still serve commands.
+  Preserve the command allowlists and existing monitoring scope.
+
+The live Discord acceptance covered one labelled test message. Enabling routine
+delivery, selecting a maintenance window and applying the database upgrade are
+separate deployment decisions. Security findings remain in `/findings`.

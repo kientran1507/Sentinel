@@ -39,4 +39,4 @@ sent messages, reconcile that interval and any uncertain deliveries before
 resuming dispatch. A database restore cannot recall a delivered message.
 
 See the [device notification settings](../monitoring/alerts.md#device-reconnect-notifications)
-and [PostgreSQL backup and restore procedure](../architecture/persistent-storage.md).
+and [storage architecture](../architecture/persistent-storage.md).
