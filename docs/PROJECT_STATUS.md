@@ -14,6 +14,13 @@ restart. SQLite backup and PostgreSQL dump/restore rehearsals recovered the synt
 incident timeline and pending job. The SQLite embedded-NUL grouping regression is backend-specific.
 See [router trust](architecture/networking.md) and [notification configuration](monitoring/alerts.md#device-reconnect-notifications).
 
+The deployment branch includes the Pi container entry point and mounted journal CLI
+option used by the saved Compose file. The latest local package check started
+`sentinel start` with a fixture configuration, verified a Discord-only destination
+on restored SQLite and exited cleanly on SIGTERM. A missing Discord recipient pin
+was rejected before any schema change. The last complete two-backend regression
+before the packaging changes passed 1,004 cases. [Deployment baseline and intended settings](development/milestone-4-remote-delivery.md#deployment-baseline-check-on-26-november-2026)
+
 ## Milestone Position
 
 Milestones 1 and 2 have completed implementation acceptance. Milestone 3 completed bounded detection-engine acceptance on 2026-11-17: all seven planned rule IDs, a registry, durable findings/evidence, configurable fixed windows, deduplication, and audited operator resolution. Genuine SSH and local TCP labs and the owner-approved equivalent user-space gateway policy passed, alongside isolated operational faults and replay. Current inputs include startup/discovery sightings, collector failures, and explicit canonical activity imports. Kernel firewall, LAN/IDS, sustained capacity and production outage certification remain outside this acceptance. [Pi results](development/milestone-3-pi-acceptance-20261117.md), [detection architecture](architecture/detection-engine.md)
