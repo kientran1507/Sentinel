@@ -10,6 +10,8 @@ Security findings are currently reviewed through commands. Automatic Discord and
 Telegram alerts still originate from device presence events; a saved detection
 finding does not automatically create a notification.
 
+For the accepted version, operator decisions and next rollout steps, see the [maintainer handoff](docs/HANDOFF.md).
+
 ## Setup
 
 Milestone 4 development adds audited finding acknowledgement and explicit
