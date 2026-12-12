@@ -38,9 +38,13 @@ class TestPresenceDeliveryRuntime(unittest.TestCase):
     def test_invalid_destination_or_mode_leaves_existing_database_untouched(self):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "before-upgrade.db"
-            with sqlite3.connect(database) as connection:
-                connection.execute("CREATE TABLE fixture_marker (value INTEGER)")
-                connection.execute("INSERT INTO fixture_marker VALUES (17)")
+            connection = sqlite3.connect(database)
+            try:
+                with connection:
+                    connection.execute("CREATE TABLE fixture_marker (value INTEGER)")
+                    connection.execute("INSERT INTO fixture_marker VALUES (17)")
+            finally:
+                connection.close()
             original = database.read_bytes()
             settings = dict(SENTINEL_DATABASE_PATH=str(database), ZTE_ROUTER_URL="http://fixture.invalid",
                             ZTE_USERNAME="fixture", ZTE_PASSWORD="fixture", DISCORD_WEBHOOK_URL=DISCORD_URL)

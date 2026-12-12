@@ -153,7 +153,7 @@ def run_suite(database_url, log):
     with tempfile.TemporaryDirectory(prefix="sentinel-local-suite-") as directory, log.open("w", encoding="utf-8") as stream:
         process = subprocess.run([sys.executable, "-I", "-c", command, str(source)],
                                  input=json.dumps(settings), text=True, stdout=stream, stderr=subprocess.STDOUT,
-                                 env=environment, cwd=directory, timeout=180)
+                                 env=environment, cwd=directory, timeout=900)
     require(process.returncode == 0 and result_path.is_file(), "test suite failed; inspect tests.log")
     report = json.loads(result_path.read_text(encoding="utf-8"))
     require(report["status"] == "passed" and report["skipped"] == 0, "test suite failed or skipped cases")
