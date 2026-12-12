@@ -28,6 +28,7 @@ from services.alerting.outbox import DispatchCadence
 from services.alerting.queued import QueueConfiguration, QueueDestination, QueuedNotificationManager
 from services.alerting.remote import DiscordQueueSender, TelegramQueueSender
 from services.alerting.engine import AlertEngine
+from services.alerting.presence_policy import PresenceNotificationPolicy
 from services.commands.service import CommandService
 from services.commands.handler import CommandHandler
 from services.commands.history import AlertHistory
@@ -510,6 +511,11 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
     if mode not in {"immediate", "presence-cooldown"}:
         raise ValueError("Unsupported SENTINEL_NOTIFICATION_MODE")
     senders = configured_presence_senders() if queued_delivery is None and mode == "presence-cooldown" else None
+    # Validate before storage opens. With queued delivery the durable admission policy
+    # owns the per-device repeat limit, so the flap hold adds none of its own.
+    queued = queued_delivery is not None or mode == "presence-cooldown"
+    presence_settings = PresenceNotificationPolicy.settings_from_environment(
+        repeat_cooldown=0 if queued else None)
 
     storage = PostgreSQLStorage() if get_storage_backend() == "postgresql" else SQLiteStorage()
     storage.initialize()
@@ -533,7 +539,8 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
                 OutboxRepository(storage, admission_policy=queued_delivery.admission_policy),
                 network_scope=persistence.assets.network_scope, configuration=queued_delivery,
             )
-        alert_notifications = PersistingNotificationManager(notification_manager, persistence)
+        presence_policy = PresenceNotificationPolicy(notification_manager, **presence_settings)
+        alert_notifications = PersistingNotificationManager(presence_policy, persistence)
         alert_engine = AlertEngine(notification_manager=alert_notifications, alert_history=alert_history)
         alert_engine.attach(event_bus)
 
@@ -545,6 +552,7 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
             on_event=persistence.persist_event,
             event_bus=event_bus,
             on_health=persistence.persist_collector_health,
+            after_poll=presence_policy.flush_due,
         )
         history_service = HistoryService(persistence.events, persistence.alerts)
         handler = CommandHandler(

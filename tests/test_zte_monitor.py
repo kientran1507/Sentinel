@@ -321,6 +321,25 @@ class TestZTEMonitor(unittest.TestCase):
         monitor.stop()
         self.assertFalse(monitor.is_running)
 
+    def test_after_poll_runs_each_cycle_and_failures_are_isolated(self):
+        mock_collector = MagicMock()
+        mock_collector.collect.return_value = []
+        calls = []
+
+        def after_poll():
+            calls.append(1)
+            if len(calls) == 1:
+                raise RuntimeError("housekeeping failed")
+            monitor._stop_event.set()
+
+        monitor = ZTEMonitor(
+            client=MagicMock(), poll_interval=0.01, collector=mock_collector,
+            registry=self.registry, presence_tracker=self.tracker, after_poll=after_poll,
+        )
+        monitor.run_forever()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(mock_collector.collect.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

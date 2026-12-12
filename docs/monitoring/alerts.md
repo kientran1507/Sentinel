@@ -15,7 +15,7 @@ The first complete monitor snapshot establishes a baseline. A partial router sna
 | `DEVICE_OFFLINE` | `DEVICE_OFFLINE` | `WARNING` |
 | `DEVICE_RECOVERED` (serialized as `DEVICE_ONLINE`) | `DEVICE_RECOVERED` | `INFO` |
 
-Offline transitions are debounced; a continuously missing device does not alert every poll. Other change events can be persisted without a default alert rule. Discovery alerts do not imply a persistent trust policy.
+Offline transitions are debounced; a continuously missing device does not alert every poll. Offline/recovered notification delivery is further filtered by the [presence notification policy](presence-notifications.md), which suppresses short flaps and supports a quiet-device list. Other change events can be persisted without a default alert rule. Discovery alerts do not imply a persistent trust policy.
 
 ## Providers
 

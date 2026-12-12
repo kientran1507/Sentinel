@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.sentinel import create_runtime
+from services.alerting.presence_policy import PresenceNotificationPolicy
 from services.alerting.engine import AlertEngine, AlertType, Severity
 from services.alerting.notifications import NotificationManager, NotificationProvider
 from services.discovery.event_bus import EventBus
@@ -81,9 +82,28 @@ class TestRuntimePersistence(unittest.TestCase):
                             self.assertEqual(runtime.monitor.on_health.__self__.detection_engine.registry.rules,
                                              default_rules(collector_failure_rule=policy))
                             self.assertTrue(Path(path).is_file())
+                            self.assertEqual(runtime.monitor.after_poll.__name__, "flush_due")
+                            self.assertIsInstance(runtime.monitor.after_poll.__self__, PresenceNotificationPolicy)
+                            self.assertIs(runtime.alert_engine.notification_manager.notifications,
+                                          runtime.monitor.after_poll.__self__)
                         finally:
                             runtime.stop()
                         self.assertFalse(runtime.storage.is_initialized)
+
+    def test_runtime_rejects_invalid_presence_settings_before_opening_storage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            environment = {
+                "ZTE_ROUTER_URL": "http://router.local",
+                "ZTE_USERNAME": "admin",
+                "ZTE_PASSWORD": "password",
+                "SENTINEL_STORAGE_BACKEND": "sqlite",
+                "SENTINEL_DATABASE_PATH": str(Path(directory) / "runtime.db"),
+                "SENTINEL_QUIET_PRESENCE_MACS": "not-a-mac",
+            }
+            with patch.dict(os.environ, environment, clear=False):
+                with self.assertRaisesRegex(ValueError, "invalid MAC"):
+                    create_runtime()
+            self.assertFalse((Path(directory) / "runtime.db").exists())
 
     def test_snapshot_event_and_alert_follow_existing_pipeline(self):
         with self.storage_context() as storage:
@@ -172,12 +192,14 @@ class TestRuntimePersistence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             environment = dict(ZTE_ROUTER_URL='http://router.invalid', ZTE_USERNAME='fixture', ZTE_PASSWORD='fixture',
                 SENTINEL_STORAGE_BACKEND='sqlite', SENTINEL_DATABASE_PATH=str(Path(directory) / 'queued.db'), SENTINEL_NETWORK_SCOPE='lab',
-                DISCORD_WEBHOOK_URL='https://fixture.invalid/private', TELEGRAM_BOT_TOKEN='fixture-token', TELEGRAM_CHAT_ID='fixture-chat')
+                DISCORD_WEBHOOK_URL='https://fixture.invalid/private', TELEGRAM_BOT_TOKEN='fixture-token', TELEGRAM_CHAT_ID='fixture-chat',
+                SENTINEL_OFFLINE_NOTIFY_DELAY_SECONDS='0')
             with patch.dict(os.environ, environment, clear=True), patch('scripts.sentinel.NotificationManager') as immediate, \
                  patch('scripts.sentinel.ZTEH3601PClient'), patch('services.alerting.notifications.urlopen') as transport:
                 runtime = create_runtime(queued_delivery=config)
                 try:
-                    self.assertIsInstance(runtime.alert_engine.notification_manager.notifications, QueuedNotificationManager)
+                    self.assertIsInstance(runtime.alert_engine.notification_manager.notifications.notifications, QueuedNotificationManager)
+                    self.assertEqual(runtime.alert_engine.notification_manager.notifications.repeat_cooldown, 0)
                     result = runtime.alert_engine.notification_manager.notify(snapshot().to_alert())
                     self.assertEqual([value.status for value in result.receipts], ['accepted', 'accepted'])
                     self.assertIsNotNone(AlertRepository(runtime.storage).get('alert-1'))
@@ -195,7 +217,8 @@ class TestRuntimePersistence(unittest.TestCase):
         provider = RecordingProvider(); real_manager = NotificationManager
         with tempfile.TemporaryDirectory() as directory:
             environment = dict(ZTE_ROUTER_URL='http://router.invalid', ZTE_USERNAME='fixture', ZTE_PASSWORD='fixture',
-                SENTINEL_STORAGE_BACKEND='sqlite', SENTINEL_DATABASE_PATH=str(Path(directory) / 'immediate.db'), SENTINEL_NETWORK_SCOPE='lab')
+                SENTINEL_STORAGE_BACKEND='sqlite', SENTINEL_DATABASE_PATH=str(Path(directory) / 'immediate.db'), SENTINEL_NETWORK_SCOPE='lab',
+                SENTINEL_OFFLINE_NOTIFY_DELAY_SECONDS='0')
             with patch.dict(os.environ, environment, clear=True), patch('scripts.sentinel.ZTEH3601PClient'), \
                  patch('scripts.sentinel.NotificationManager', side_effect=lambda **kwargs: real_manager([provider], **kwargs)), \
                  patch.object(real_manager, 'add_from_environment'), patch('scripts.sentinel.QueuedNotificationManager') as queued:

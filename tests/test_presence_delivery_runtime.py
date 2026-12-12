@@ -57,7 +57,7 @@ class TestPresenceDeliveryRuntime(unittest.TestCase):
                 ZTE_ROUTER_URL="http://fixture.invalid", ZTE_USERNAME="fixture", ZTE_PASSWORD="fixture",
                 SENTINEL_NOTIFICATION_MODE="presence-cooldown", DISCORD_WEBHOOK_URL=DISCORD_URL,
                 DISCORD_EXPECTED_CHANNEL_ID="987654", TELEGRAM_BOT_TOKEN=TELEGRAM_TOKEN,
-                TELEGRAM_CHAT_ID="-100123"), clear=True):
+                TELEGRAM_CHAT_ID="-100123", SENTINEL_OFFLINE_NOTIFY_DELAY_SECONDS="0"), clear=True):
             runtime = create_runtime()
             device = ZTEDevice("02:00:00:00:00:01", hostname="fixture")
             now = datetime.now(timezone.utc) + timedelta(seconds=1)
@@ -102,5 +102,47 @@ class TestPresenceDeliveryRuntime(unittest.TestCase):
                     self.assertEqual(len(pair), 2)
                     self.assertIn("offline", pair[0].lower())
                     self.assertIn("recovered", pair[1].lower())
+            finally:
+                runtime.stop()
+
+    def test_flap_hold_cancels_short_outages_before_admission(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, dict(
+                SENTINEL_DATABASE_PATH=str(Path(directory) / "fixture.db"), SENTINEL_NETWORK_SCOPE="lab",
+                ZTE_ROUTER_URL="http://fixture.invalid", ZTE_USERNAME="fixture", ZTE_PASSWORD="fixture",
+                SENTINEL_NOTIFICATION_MODE="presence-cooldown", DISCORD_WEBHOOK_URL=DISCORD_URL,
+                DISCORD_EXPECTED_CHANNEL_ID="987654", SENTINEL_OFFLINE_NOTIFY_DELAY_SECONDS="300"), clear=True):
+            runtime = create_runtime()
+            try:
+                policy = runtime.monitor.after_poll.__self__
+                self.assertEqual((policy.offline_delay, policy.repeat_cooldown), (300, 0))
+                clock = [1000.0]
+                policy._clock = lambda: clock[0]
+                device = ZTEDevice("02:00:00:00:00:01", hostname="fixture")
+                self.assertEqual(runtime.presence_tracker.update([device]), [])
+
+                def outage(seconds_gone):
+                    events = []
+                    for _ in range(3):
+                        events.extend(runtime.presence_tracker.update([]))
+                    for event in events:
+                        runtime.monitor.on_event(event)
+                        runtime.event_bus.publish(event)
+                    clock[0] += seconds_gone
+                    runtime.monitor.after_poll()
+                    returned = runtime.presence_tracker.update([device])
+                    for event in returned:
+                        runtime.monitor.on_event(event)
+                        runtime.event_bus.publish(event)
+
+                outage(90)
+                outage(150)
+                with runtime.storage.transaction() as db:
+                    count = lambda table: db.execute("SELECT COUNT(*) AS n FROM " + table).fetchone()["n"]
+                    self.assertEqual((count("device_events"), count("alerts")), (4, 4))
+                    self.assertEqual(count("notification_admissions"), 0)
+                outage(301)
+                with runtime.storage.transaction() as db:
+                    self.assertEqual(db.execute(
+                        "SELECT COUNT(*) AS n FROM notification_admissions WHERE status='accepted'").fetchone()["n"], 2)
             finally:
                 runtime.stop()

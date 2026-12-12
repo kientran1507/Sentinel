@@ -31,6 +31,7 @@ class ZTEMonitor:
         on_event: Optional[Callable[[DeviceEvent], None]] = None,
         event_bus: Optional[EventBus] = None,
         on_health: Optional[Callable[[CollectorHealthEvent], None]] = None,
+        after_poll: Optional[Callable[[], object]] = None,
     ):
         self.client = client
         self.poll_interval = poll_interval
@@ -43,6 +44,7 @@ class ZTEMonitor:
         self.on_event = on_event
         self.event_bus = event_bus
         self.on_health = on_health
+        self.after_poll = after_poll
         self.health = CollectorHealth()
 
         self.is_running = False
@@ -109,6 +111,15 @@ class ZTEMonitor:
             except Exception as exc:
                 logger.error("Collector health callback failed: error=%s", type(exc).__name__)
 
+    def _run_after_poll(self) -> None:
+        """Run periodic housekeeping (such as releasing held notifications) after every cycle."""
+        if self.after_poll is None:
+            return
+        try:
+            self.after_poll()
+        except Exception as exc:
+            logger.error("After-poll callback failed: error=%s", type(exc).__name__)
+
     def start(self) -> None:
         """Start the background monitoring thread."""
         if self.is_running or (self._thread is not None and self._thread.is_alive()):
@@ -153,6 +164,7 @@ class ZTEMonitor:
             while not self._stop_event.is_set():
                 start_time = time.monotonic()
                 self.poll_once()
+                self._run_after_poll()
 
                 elapsed = time.monotonic() - start_time
                 sleep_time = max(0.1, self.poll_interval - elapsed)

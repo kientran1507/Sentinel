@@ -129,6 +129,8 @@ Development and isolated Pi acceptance completed on 2026-11-26. The [acknowledge
 - [x] Rehearse the configured stop grace period with a disposable worker, verify continued processing after lease expiry on PostgreSQL, and verify audited release of persistent shared blocks. [Pi acceptance](docs/development/milestone-4-remote-delivery.md#pi-acceptance-on-25-november-2026)
 - [x] Rehearse the PostgreSQL 14-to-15 application schema upgrade from a restored backup with queued work, an uncertain send and a prior block.
 - [x] Verify the final candidate rejects a missing Discord channel ID before migration, upgrades a restored schema-5 database, and allows rollback from backup. All 1,012 cases passed, including 338 PostgreSQL executions. [Final Pi acceptance](docs/development/milestone-4-remote-delivery.md#final-pi-acceptance)
+- [x] Hold offline alerts briefly so short presence flaps send nothing, with a quiet-MAC list, in front of both immediate and queued delivery; [flap hold](docs/monitoring/presence-notifications.md). Local regression passed on 2026-12-12; awaiting owner review and a rollout decision.
+- [ ] Reconcile `main` (PR #19) and publish the Milestone 4 line; see the [2026-12-12 review](docs/development/review-20261212.md).
 
 ## Milestone 5: API and Dashboard
 
