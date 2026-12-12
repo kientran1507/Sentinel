@@ -5,7 +5,7 @@ import tempfile
 import threading
 import unittest
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -83,13 +83,33 @@ class TestRuntimePersistence(unittest.TestCase):
                             self.assertEqual(runtime.monitor.on_health.__self__.detection_engine.registry.rules,
                                              default_rules(collector_failure_rule=policy, activity_rules=activity_rules))
                             self.assertTrue(Path(path).is_file())
-                            self.assertEqual(runtime.monitor.after_poll.__name__, "flush_due")
-                            self.assertIsInstance(runtime.monitor.after_poll.__self__, PresenceNotificationPolicy)
-                            self.assertIs(runtime.alert_engine.notification_manager.notifications,
-                                          runtime.monitor.after_poll.__self__)
+                            flush, retention = runtime.monitor.after_poll.args
+                            self.assertEqual(flush.__name__, "flush_due")
+                            self.assertFalse(retention.__self__.enabled)
+                            self.assertEqual(runtime.monitor.collector.persistence.observation_throttle.heartbeat_seconds, 900)
+                            self.assertEqual(runtime.event_bus._executor._max_workers, 1)
+                            self.assertIsInstance(flush.__self__, PresenceNotificationPolicy)
+                            self.assertIs(runtime.alert_engine.notification_manager.notifications, flush.__self__)
                         finally:
                             runtime.stop()
                         self.assertFalse(runtime.storage.is_initialized)
+
+    def test_throttled_router_observations_store_changes_and_heartbeats_only(self):
+        from services.discovery.models import ZTEObservation
+        from services.storage.observation_throttle import RouterObservationThrottle
+        with self.storage_context() as storage:
+            persistence = RuntimePersistence(storage, observation_throttle=RouterObservationThrottle(900))
+            start = datetime(2026, 12, 12, tzinfo=timezone.utc)
+            for second in range(0, 1830, 30):
+                interface = "LAN2" if second == 300 else "SSID5"
+                persistence.persist_router_observations((ZTEObservation("zte_dhcp", start + timedelta(seconds=second), {
+                    "ip_address": "192.168.2.6", "mac_address": "3a:b3:c4:c5:93:52", "interface": interface,
+                    "remaining_lease": 3600 - second}),))
+            with storage.transaction() as connection:
+                stored = connection.execute("SELECT COUNT(*) AS n FROM security_events").fetchone()["n"]
+            # 0 s, interface change at 300 s, change back at 330 s, then heartbeats at 1230 s.
+            self.assertEqual(stored, 4)
+            self.assertEqual(persistence.observation_throttle.skipped, 61 - 4)
 
     def test_runtime_rejects_invalid_presence_settings_before_opening_storage(self):
         with tempfile.TemporaryDirectory() as directory:

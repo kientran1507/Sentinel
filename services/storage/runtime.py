@@ -23,6 +23,7 @@ from .detections import DetectionRepository
 from .incidents import IncidentRepository
 from .deliveries import DeliveryRepository
 from .outbox import OutboxRepository
+from .observation_throttle import RouterObservationThrottle
 from .base import Storage
 from .config import get_network_scope
 
@@ -35,9 +36,10 @@ class RuntimePersistence:
     def __init__(
         self, storage: Storage, network_scope: str | None = None, *,
         event_source: str = "presence_tracker", collector: str = "zte",
-        detection_rules=None,
+        detection_rules=None, observation_throttle: RouterObservationThrottle | None = None,
     ):
         self.storage = storage
+        self.observation_throttle = observation_throttle
         self.devices = DeviceRepository(storage)
         self.assets = AssetRepository(storage, network_scope=network_scope or get_network_scope())
         self.events = DeviceEventRepository(storage)
@@ -152,6 +154,8 @@ class RuntimePersistence:
 
     def persist_router_observations(self, observations: Iterable[ZTEObservation]) -> None:
         for observation in observations:
+            if self.observation_throttle is not None and not self.observation_throttle.should_persist(observation):
+                continue
             try:
                 event = normalize_router_observation(
                     observation, collector=self.collector, network_scope=self.assets.network_scope,

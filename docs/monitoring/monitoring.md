@@ -16,6 +16,23 @@ The collector normalizes MACs, merges clients, and retains available interface, 
 
 Successful polls also preserve parsed DHCP/LAN and mesh observations separately from the merged snapshot. Persistence records the reported lease, parent, node, and signal details as canonical evidence after attempting inventory writes. Source differences remain visible; unknown response fields are not copied. Records without a MAC can remain evidence without creating inventory. Partial failed polls clear the transient evidence buffer and do not replay old observations. See [router evidence](../architecture/security-events.md#router-evidence).
 
+To bound storage growth, unchanged router observations are written at most once
+per heartbeat (`SENTINEL_ROUTER_OBSERVATION_HEARTBEAT_SECONDS`, default 900; `0`
+writes every poll as before). The first sighting of a client per source, and any
+change to its IP, hostname, interface, connection type, parent or node, is written
+immediately; RSSI and remaining lease alone do not count as changes. For about 25
+clients this cuts router evidence from roughly 144,000 to under 5,000 rows a day.
+The throttle is in memory, so a restart writes one fresh observation per client.
+Invalid values stop startup before storage opens.
+
+Router observations can also expire. With `SENTINEL_ROUTER_OBSERVATION_RETENTION_DAYS`
+set (default `0`, keep everything), the runtime deletes `zte_dhcp`/`zte_mesh`
+observations of its own scope and collector older than that many days, at most
+once an hour after a poll and in bounded 500-row batches. Rows cited as detection
+evidence are kept. Device transitions, collector health, host telemetry and
+imported activity are never touched; `prune-host-history` remains the explicit
+tool for host history.
+
 ## Presence Behavior
 
 Defaults are a 30-second poll interval and 3 missed successful snapshots before offline. These are constructor settings, not integrated CLI/environment options.

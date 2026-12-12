@@ -33,13 +33,14 @@ class SecurityEventRetention:
         self, cutoff: datetime, *, network_scope: str,
         limit: int = 100, dry_run: bool = True,
         source: str | None = None, collector: str | None = None,
+        preserve_evidence: bool = False,
     ) -> EventRetentionResult:
         cutoff = _utc(cutoff)
         _required_text(network_scope, "network_scope")
         if type(limit) is not int or not 1 <= limit <= MAX_RETENTION_BATCH_SIZE:
             raise ValueError(f"limit must be an integer from 1 to {MAX_RETENTION_BATCH_SIZE}")
-        if type(dry_run) is not bool:
-            raise ValueError("dry_run must be a boolean")
+        if type(dry_run) is not bool or type(preserve_evidence) is not bool:
+            raise ValueError("dry_run and preserve_evidence must be booleans")
         timestamp = _timestamp(cutoff)
         clauses = ["network_scope = ?", "timestamp < ?"]
         parameters = [network_scope, timestamp]
@@ -47,6 +48,10 @@ class SecurityEventRetention:
             if value is not None:
                 clauses.append(f"{field} = ?")
                 parameters.append(_required_text(value, field))
+        if preserve_evidence:
+            # Keep rows that any finding cites, so scheduled cleanup never empties its evidence.
+            clauses.append("NOT EXISTS (SELECT 1 FROM detection_evidence AS evidence "
+                           "WHERE evidence.event_id = security_events.event_id)")
         where = " AND ".join(clauses)
         with self.storage.transaction() as connection:
             rows = connection.execute(

@@ -43,6 +43,8 @@ from services.events.importing import read_canonical_events
 from services.telemetry.host import OPTIONAL_SOURCES, SOURCES, collect_host
 from services.telemetry.monitor import HostMonitor
 from services.logging_config import configure_logging
+from services.storage.observation_throttle import RouterObservationThrottle, heartbeat_from_environment
+from services.storage.router_retention import RouterObservationRetention, retention_days_from_environment
 from services.storage import (
     PersistingCollector,
     PersistingNotificationManager,
@@ -541,6 +543,16 @@ def configured_presence_delivery(storage, scope, senders):
             OutboxDispatcher(repository, network_scope=scope, destinations=senders))
 
 
+def run_poll_housekeeping(*tasks) -> None:
+    """Run each after-poll task; one failure never blocks the others or the poll loop."""
+    for task in tasks:
+        try:
+            task()
+        except Exception as exc:
+            logger.error("Poll housekeeping failed: task=%s error=%s",
+                         getattr(task, "__name__", "task"), type(exc).__name__)
+
+
 def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None,
                    queued_delivery: QueueConfiguration | None = None, activity_rules=()) -> SentinelRuntime:
     if queued_delivery is not None and not isinstance(queued_delivery, QueueConfiguration):
@@ -556,18 +568,22 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
     queued = queued_delivery is not None or mode == "presence-cooldown"
     presence_settings = PresenceNotificationPolicy.settings_from_environment(
         repeat_cooldown=0 if queued else None)
+    observation_heartbeat = heartbeat_from_environment()
+    retention_days = retention_days_from_environment()
 
     storage = create_storage()
     storage.initialize()
     try:
         persistence = RuntimePersistence(
             storage, get_network_scope(), event_source="presence_tracker", collector="zte",
+            observation_throttle=RouterObservationThrottle(observation_heartbeat),
             detection_rules=default_rules(collector_failure_rule=collector_failure_rule, activity_rules=activity_rules),
         )
         registry = DeviceRegistry()
         presence_tracker = PresenceTracker(registry)
         dispatcher = None
-        event_bus = EventBus(asynchronous=mode != "presence-cooldown")
+        # One worker keeps alerts for a device in event order without blocking the poll loop.
+        event_bus = EventBus(asynchronous=mode != "presence-cooldown", max_workers=1)
         alert_history = AlertHistory()
         if senders is not None:
             notification_manager, dispatcher = configured_presence_delivery(storage, persistence.assets.network_scope, senders)
@@ -584,6 +600,8 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
         alert_engine = AlertEngine(notification_manager=alert_notifications, alert_history=alert_history)
         alert_engine.attach(event_bus)
 
+        retention = RouterObservationRetention(
+            storage, network_scope=persistence.assets.network_scope, collector="zte", days=retention_days)
         monitor = ZTEMonitor(
             client=client,
             collector=PersistingCollector(ZTECollector(client), persistence),
@@ -592,7 +610,7 @@ def create_runtime(*, collector_failure_rule: CollectorFailureRule | None = None
             on_event=persistence.persist_event,
             event_bus=event_bus,
             on_health=persistence.persist_collector_health,
-            after_poll=presence_policy.flush_due,
+            after_poll=partial(run_poll_housekeeping, presence_policy.flush_due, retention.run_if_due),
         )
         history_service = HistoryService(persistence.events, persistence.alerts)
         handler = CommandHandler(

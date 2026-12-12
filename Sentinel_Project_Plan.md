@@ -132,6 +132,8 @@ Development and isolated Pi acceptance completed on 2026-11-26. The [acknowledge
 - [x] Verify the final candidate rejects a missing Discord channel ID before migration, upgrades a restored schema-5 database, and allows rollback from backup. All 1,012 cases passed, including 338 PostgreSQL executions. [Final Pi acceptance](docs/development/milestone-4-remote-delivery.md#final-pi-acceptance)
 - [x] Hold offline alerts briefly so short presence flaps send nothing, with a quiet-MAC list, in front of both immediate and queued delivery; [flap hold](docs/monitoring/presence-notifications.md). Local regression passed on 2026-12-12; awaiting owner review and a rollout decision.
 - [x] Publish the Milestone 4 line to GitHub and reconcile `main` (PR #19: activity-rule overrides, strict offline detection, local PostgreSQL lab, load/crash checks); see [project status](docs/PROJECT_STATUS.md#reconciled-with-main-on-2026-12-12). Pi validation pending in the next maintenance window.
+- [x] Write unchanged router observations once per heartbeat and keep immediate-mode alert handling in order; see the [2026-12-12 review](docs/development/review-20261212.md).
+- [x] Add opt-in scheduled retention for router observations that keeps finding evidence; the owner chooses the period.
 
 ## Milestone 5: API and Dashboard
 

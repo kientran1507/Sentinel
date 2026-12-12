@@ -117,7 +117,7 @@ class TestPresenceDeliveryRuntime(unittest.TestCase):
                 DISCORD_EXPECTED_CHANNEL_ID="987654", SENTINEL_OFFLINE_NOTIFY_DELAY_SECONDS="300"), clear=True):
             runtime = create_runtime()
             try:
-                policy = runtime.monitor.after_poll.__self__
+                policy = runtime.monitor.after_poll.args[0].__self__
                 self.assertEqual((policy.offline_delay, policy.repeat_cooldown), (300, 0))
                 clock = [1000.0]
                 policy._clock = lambda: clock[0]
