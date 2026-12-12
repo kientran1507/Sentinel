@@ -77,6 +77,7 @@ Status: completed on 2026-11-17 for the owner-approved bounded detection-engine 
 - [x] Document logic, required evidence, false positives, response, and validation scenarios.
 - [x] Expose scoped finding lists and detail inspection through existing allowlisted Discord/Telegram commands with bounded responses.
 - [x] Expose bounded collector-failure threshold/window configuration through both startup commands.
+- [x] Expose bounded per-rule activity thresholds and windows through startup, import, and host watching, preserving settings through retry and replay.
 - [x] Include startup/standalone-discovery findings with versioned replay/deduplication and preserved prior finding history.
 - [x] Use command-based finding review alongside existing notification delivery, and allow scoped resolution by existing allowlisted operators with a required reason and atomic audit.
 - [x] Implement NET-001/002/003 and AUTH-001/002 against explicit canonical evidence, with scoped import and controlled synthetic tests on both backends.
@@ -130,7 +131,7 @@ Development and isolated Pi acceptance completed on 2026-11-26. The [acknowledge
 - [x] Rehearse the PostgreSQL 14-to-15 application schema upgrade from a restored backup with queued work, an uncertain send and a prior block.
 - [x] Verify the final candidate rejects a missing Discord channel ID before migration, upgrades a restored schema-5 database, and allows rollback from backup. All 1,012 cases passed, including 338 PostgreSQL executions. [Final Pi acceptance](docs/development/milestone-4-remote-delivery.md#final-pi-acceptance)
 - [x] Hold offline alerts briefly so short presence flaps send nothing, with a quiet-MAC list, in front of both immediate and queued delivery; [flap hold](docs/monitoring/presence-notifications.md). Local regression passed on 2026-12-12; awaiting owner review and a rollout decision.
-- [ ] Reconcile `main` (PR #19) and publish the Milestone 4 line; see the [2026-12-12 review](docs/development/review-20261212.md).
+- [x] Publish the Milestone 4 line to GitHub and reconcile `main` (PR #19: activity-rule overrides, strict offline detection, local PostgreSQL lab, load/crash checks); see [project status](docs/PROJECT_STATUS.md#reconciled-with-main-on-2026-12-12). Pi validation pending in the next maintenance window.
 
 ## Milestone 5: API and Dashboard
 

@@ -109,6 +109,13 @@ import requires explicit scope; neither is implicit fallback behavior.
 
 The [web dashboard plan](web-dashboard-plan.md) captures proposed pages, layout editing, health semantics, and acceptance checks. It remains Milestone 5 work after the alert/incident milestone; the plan does not reorder that sequence or approve web dependencies.
 
-Broader event-source ingestion/schema evolution, deterministic detection/correlation, REST API/dashboard, metrics export, additional collectors, and Docker/K3s packaging are future work.
+Docker image and Compose packaging now support the integrated runtime and a
+separate SSH collector against existing PostgreSQL. Pi image execution, bounded
+SSH collection, integrated-runtime startup, and graceful restart acceptance passed.
+Sustained workload and remaining activity-source validation stay open. This packaging supports
+Milestone 3's deployment validation while preserving the later incident and
+website sequence. [Docker deployment](../deployment/docker.md)
+
+Broader event-source ingestion/schema evolution, deterministic detection/correlation, REST API/dashboard, metrics export, additional collectors, and K3s deployment are future work.
 
 Gateway routing, passive IDS telemetry, and any inline enforcement need their own design and validation. Logical collector/event/detection/API/notifier/web boundaries are possible future ownership boundaries, not currently deployed services. The broader project direction is in the [project plan](../../Sentinel_Project_Plan.md).

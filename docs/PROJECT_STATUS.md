@@ -2,6 +2,21 @@
 
 Implementation review snapshot: 2026-11-10; bounded Pi acceptance closeout: 2026-11-17. This page records implementation and acceptance boundaries, not deployment certification or a fixed test count.
 
+## Reconciled with main on 2026-12-12
+
+The Milestone 4 line now includes `main` (PR #19), which had diverged from it at
+`d2c3fe9`. That brings in `--activity-rule RULE=COUNT/SECONDS` overrides for
+startup, import and host watching; `DetectionEngine.process(strict=True)` for
+offline validation; the [local PostgreSQL lab](development/local-lab.md) with
+outage, crash and offered-rate checks; and the
+[labelled activity evaluator](development/labelled-activity-evaluation.md) and
+[pilot preparation](development/activity-pilot-preparation.md). Where both lines
+changed the same behavior, the Milestone 4 line wins: router TLS verification,
+flag-based SIGTERM/SIGINT shutdown, the collector-only Compose scope and its
+acceptance records. Main's two signal-handling tests were adapted to that
+shutdown design. Milestone 4 acceptance numbers above predate this merge; the
+merged tree needs its own Pi regression before rollout.
+
 ## Current development branch
 
 The router reliability changes keep positive sightings during partial LAN/WLAN polls, report missing visibility
@@ -156,6 +171,8 @@ transaction, Unicode/grouping or admission-clock gaps is implied.
 - Read-only one-shot SSH journald outcomes, interface statistics, and nftables/IPv4/IPv6 iptables counters. Missing/disabled sources report availability, protected export inputs support least-privilege deployment, and selected host history has a configurable 30-day preview/apply retention workflow. [Host telemetry](monitoring/host-telemetry.md)
 - Explicit periodic `host-watch` preview/apply collection with per-source status, bounded process-local buffering, database recovery, partial-write retry, and graceful Ctrl+C/SIGTERM shutdown. Buffer drops and unsaved shutdown counts are reported. [Watch lifecycle](monitoring/host-telemetry.md#periodic-watching)
 - Transactional finding/evidence writes, durable first-match deduplication, bounded queries, and an explicit open-to-resolved lifecycle with concurrent retry safety and scoped operator/reason audits.
+- Bounded activity threshold/window overrides through startup, import, and host watching, including duplicate-policy rejection and policy preservation across database recovery.
+- Preview-first controlled activity acceptance through `python -m scripts.validate_detection`, covering all five default activity policies, negative controls, evidence, and connection-restart replay. Explicit apply retains 57 synthetic records and five findings under a unique collector label.
 - Scoped `/findings` and `/finding` through existing Discord/Telegram authorization and rate limits, with cursor paging, bounded current-event summaries, and retained/unavailable evidence references.
 
 ## Verification Boundaries
@@ -186,6 +203,16 @@ operations and a fresh PostgreSQL integration pass are outside this result. The 
 records validation status and explains Milestone 2 versus Milestone 3. No source
 changes were deployed to the running accepted image.
 
+The 2026-11-10 behavior-preserving refactor consolidates device snapshot serialization, timestamp conversion, CLI construction, and scanner target expansion. It removes unused hostname wrappers and command shutdown state, simplifies registry updates and ZTE parsing, and reuses notification delivery code. Relative to the frozen telemetry snapshot, 18 production files contain 15 fewer function definitions and 129 fewer lines. Regression coverage includes legacy timestamps, Unicode snapshots, sparse registry updates, and scanner target handling. All 608 tests passed, including 174 PostgreSQL cases, with no skips. An additional 18-case comparison produced identical stored event and alert rows before and after the refactor. These changes remain outside the frozen November 11 and 12 commit batches.
+
+Milestone 3 policy configuration validation on 2026-11-12 passed all 617 tests, including 177 PostgreSQL cases, with no skips. Coverage adds all five activity overrides through real CLI imports on both backends, default-policy preservation, invalid/duplicate argument rejection, startup wiring, and host policy retention across connection failure, replay, and restart. Temporary SQLite storage and a new disposable PostgreSQL database provided the validation boundary. The disposable database was removed afterward. Compilation, documentation links, and Git whitespace checks passed. This work remains beyond the separately frozen November 13 refactor batch. Live Pi gates remain open under the [acceptance procedure](development/milestone-3-acceptance.md#live-acceptance-procedure).
+
+Controlled activity acceptance validation on 2026-11-12 passed all 627 tests, including 180 PostgreSQL cases, with no skips. The new shared contract checks all five default activity policies, negative controls, retained evidence, connection restart/replay, silent detection failure, CLI ownership cleanup, and unrelated-record preservation. Preview tests verify no configuration loading or storage creation. Temporary SQLite files and a new disposable PostgreSQL database provided the test boundary, and the database was removed afterward. Compilation and Git whitespace checks passed. The acceptance command and latest policy configuration remain local development beyond the frozen November 13 refactor snapshot and require publication before use on the Pi.
+
+Docker packaging validation on 2026-11-12 passed all 643 tests, including 182 PostgreSQL cases, with no skips. Docker's standalone Compose CLI validated both profiles and their scope, secret references, read-only mounts/filesystems, dropped capabilities, and single replicas. All 24 hash-locked dependency wheels downloaded successfully for CPython 3.11 Linux ARM64 and AMD64. An isolated build using the pinned build tools verified the regular wheel and installed CLI outside the checkout. Package discovery now includes the existing services namespace, which editable installs had masked. The regular wheel excludes tests and protected files. Regression coverage preserves the existing injected-collector keyword contract when no journal directory is selected.
+
+Docker Engine is unavailable in this Windows environment. Direct installed module/console smoke checks passed, while a Windows process-replacement experiment exited with access violation `0xC0000005`. Subsequent owner-run Linux validation passed the runtime image build, installed CLI, `pip check`, mounted-journal preview, and three healthy SSH apply polls. PostgreSQL retained 10 unique events across 30 accepted observations, preserving the previous three SSH events. Shutdown was clean and left no acceptance collector container. The test image completed 643 discovered tests with 182 PostgreSQL skips, equivalent to 461 executed tests. Its image ID is `sha256:0b84cc9f787891b18f6f7a4d00b9620975fad663c51ee0ac44ef1afcafa57010`. The [Docker guide](deployment/docker.md) records the checkpoint. Integrated-runtime startup and graceful stop/restart subsequently passed on November 13, including all eight post-restart bot checks. Sustained workload review remains pending. The existing PostgreSQL deployment and frozen November 13 Git snapshot were preserved. Container work remains uncommitted.
+
 Known storage limits:
 
 - Asset MAC uniqueness and MAC lookup are global, including locally administered MACs.
@@ -204,9 +231,19 @@ All seven planned rule IDs have implementation and controlled acceptance. Confir
 
 Periodic source collection now has an explicit preview/apply command. Dedicated-account production deployment remains owner-managed; bounded Pi labs did not replace or deploy the running runtime. The in-memory retry buffer is bounded, reports overflow, and loses pending contents at process exit. Long collection gaps or saturated journal tails still need deployment-specific coverage validation.
 
+Owner-authorized Pi validation on 2026-11-12 confirmed PostgreSQL backend selection and schema version 5, real SSH parsing, 23 interface observations, three healthy apply polls, canonical deduplication, and clean shutdown. Five labelled synthetic AUTH-001 failures produced one durable finding. Fresh-process replay preserved its payload and evidence. Discord review and audited resolution passed, followed by another fresh-process replay preserving resolved state and the identical operator audit. These checks ran under the interactive account against the owner-approved configured database in scope `lab`.
+
+Firewall inspection failed with confirmed permission denial. Dedicated-account operation, distributed-authentication lab outcomes, approved traffic/individual firewall sources, policy attribution, and false-positive/throughput checks remain open. Optional capture, firewall events, and conntrack remain unconfigured. The [live acceptance checkpoint](development/milestone-3-acceptance.md#pi-acceptance-checkpoint) records completed checks and the remaining procedure.
+
+The Pi agent subsequently reported successful controlled AUTH-002 PostgreSQL acceptance using 17 synthetic failures, distinct-source negative controls, and reconnect replay. Its 17 activity tests passed. After fixing Discord error-body handling across Python 3.11.2 text streams and Python 3.12.5 byte streams, its reported event-pipeline suite passed 19 tests and full suite passed 432 tests with 174 PostgreSQL skips and no failures. The owner supplied the three-file code/test patch and deployment proposal. The patch applied cleanly over the Windows changes, and combined validation passed all 633 tests, including 182 PostgreSQL cases, with no skips. The disposable database was removed afterward. The reviewed [Pi deployment proposal](development/milestone-3-pi-deployment.md) clarifies installation paths, bounded service validation, credential handling, and owner-controlled provisioning. Code and documentation remain uncommitted beyond the frozen November 13 snapshot. Live multi-source authentication, dedicated-account operation, traffic/firewall sources, and workload review remain open.
+
 Deployment work includes retention age/scheduling/audit decisions, coordinated finding/evidence retention, backup/restore, real network-partition timing, upgrades with stopped writers, live notification delivery, log collection/rotation, and deployment hardening. Additional collector health and external metrics/API access follow their roadmap scope.
 
-Broader event-source ingestion, correlation, REST API/dashboard, metrics export, IDS/gateway behavior, and packaged Docker/K3s deployments remain future work. See the [roadmap](development/roadmap.md).
+The owner reports the dedicated `sentinel` account, root-controlled `/opt/sentinel` code copy, protected PostgreSQL configuration, and journal access are now provisioned. Account membership is limited to `sentinel` and `systemd-journal`. The Pi's 19 event-pipeline tests pass. A separate deployment virtual environment awaits review and approval of the exact dependency pins. Bounded collection, apply/replay, shutdown, and service activation under the dedicated account remain pending.
+
+Review of the supplied 23-pin runtime proposal confirmed matching source/copy hashes, Python 3.11.2 dependency compatibility, and Linux ARM64 wheels. PyPI advisory metadata flags the proposed setuptools and wheel versions. A 24-pin candidate updates those tools and adds wheel's packaging dependency. It passes the same metadata checks with no reported PyPI advisories and awaits owner approval, a revised manifest hash, and deployment-environment validation. [Dependency review](development/milestone-3-pi-deployment.md#dependency-manifest-review)
+
+Broader event-source ingestion, correlation, REST API/dashboard, metrics export, IDS/gateway behavior, and K3s deployment remain future work. Docker packaging has passed bounded Pi SSH acceptance. See the [roadmap](development/roadmap.md).
 
 ## Navigation
 

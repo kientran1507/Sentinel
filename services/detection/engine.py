@@ -13,7 +13,8 @@ class DetectionEngine:
         self.events = events
         self.findings = findings
 
-    def process(self, event: SecurityEvent, *, on_rule_error=None):
+    def process(self, event: SecurityEvent, *, on_rule_error=None, strict=False):
+        """Evaluate persisted evidence; offline validation can fail fast with strict=True."""
         if not isinstance(event, SecurityEvent):
             raise ValueError("detection requires a SecurityEvent")
         if self.events.get(event.event_id) != event:
@@ -31,6 +32,8 @@ class DetectionEngine:
                     if inserted:
                         created.append(finding)
             except Exception as exc:
+                if strict:
+                    raise
                 if on_rule_error is not None:
                     on_rule_error(event, rule.rule_id)
                 logger.error(

@@ -1,4 +1,4 @@
-# Docker
+# Docker Deployment
 
 The [Compose file](../../infrastructure/docker/compose.yaml) defines two profiles.
 `runtime` starts the integrated Sentinel process. The optional `ssh` profile reads

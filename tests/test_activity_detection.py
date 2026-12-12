@@ -27,6 +27,19 @@ def activity(event_id, *, kind=SecurityEventType.CONNECTION_OBSERVATION, source_
 
 
 class TestActivityContract(unittest.TestCase):
+    def test_registry_overrides_preserve_other_rules_order_and_defaults(self):
+        policy = ActivityRule("AUTH-001", 2, 60)
+        original = default_rules()
+        configured = default_rules(activity_rules=(policy,))
+        self.assertEqual([rule.rule_id for rule in configured], [rule.rule_id for rule in original])
+        self.assertEqual(tuple(rule for rule in configured if rule.rule_id != policy.rule_id),
+                         tuple(rule for rule in original if rule.rule_id != policy.rule_id))
+        self.assertEqual(next(rule for rule in configured if rule.rule_id == policy.rule_id), policy)
+        self.assertEqual(default_rules(), original)
+        for overrides in ((policy, policy), (object(),), ("AUTH-001",)):
+            with self.assertRaises(ValueError):
+                default_rules(activity_rules=overrides)
+
     def test_all_default_rule_ids_and_configuration(self):
         self.assertEqual({rule.rule_id for rule in default_rules()},
                          {"ASSET-001", "OPS-001", "NET-001", "NET-002", "AUTH-001", "AUTH-002", "NET-003"})
@@ -59,6 +72,39 @@ class TestActivityContract(unittest.TestCase):
 
 
 class ActivityDetectionContract:
+    def test_cli_custom_activity_policies_persist_and_replay_on_both_backends(self):
+        from scripts.sentinel import main
+        from services.storage import DetectionRepository
+
+        events = [activity(f"custom-port-{port}", source="scan", port=port) for port in (80, 443)]
+        events.extend(activity(f"custom-sweep-{number}", source="sweep",
+                               destination_ip=f"198.51.100.{number}") for number in (1, 2))
+        for number, address in enumerate(("192.0.2.1", "192.0.2.1", "192.0.2.2")):
+            events.append(activity(f"custom-auth-{number}", source="ssh",
+                                   kind=SecurityEventType.AUTHENTICATION_FAILURE, source_ip=address,
+                                   metadata={"service": "ssh", "account": "lab-user"}))
+        events.extend(activity(f"custom-denial-{number}", source="firewall",
+                               kind=SecurityEventType.ACCESS_DENIED,
+                               metadata={"transport": "tcp", "policy_id": "restricted-lab"})
+                      for number in (1, 2))
+        rule_ids = ("NET-001", "NET-002", "AUTH-001", "AUTH-002", "NET-003")
+        options = [value for rule_id in rule_ids for value in ("--activity-rule", f"{rule_id}=2/60")]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "custom-policies.jsonl"
+            path.write_text("\n".join(json.dumps(event.to_dict()) for event in events), encoding="utf-8")
+            for _ in range(2):
+                storage = self.independent_storage()
+                with patch("scripts.sentinel.load_dotenv"), \
+                        patch("scripts.sentinel.create_storage", return_value=storage):
+                    self.assertEqual(main(["ingest", str(path), "--scope", "lab", "--apply", *options],
+                                          output=StringIO()), 0)
+                self.assertFalse(storage.is_initialized)
+        findings = DetectionRepository(self.storage).query()
+        self.assertEqual({finding.rule_id for finding in findings}, set(rule_ids))
+        self.assertEqual(len(findings), 5)
+        for finding in findings:
+            self.assertEqual((finding.threshold, finding.window_seconds, len(finding.event_ids)), (2, 60, 2))
+
     def activity_runtime(self, rule_id, *, threshold=2):
         return RuntimePersistence(self.storage, network_scope="lab",
                                   detection_rules=(ActivityRule(rule_id, threshold=threshold, window_seconds=60),))

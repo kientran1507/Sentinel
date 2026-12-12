@@ -135,10 +135,7 @@ class TelegramNotificationProvider(NotificationProvider):
     def send(self, alert: Alert) -> None:
         if not self.bot_token or not self.chat_id:
             raise NotificationError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are required")
-        text = telegram_text(alert)
-        url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
-        request = Request(url, data=json.dumps({"chat_id": self.chat_id, "text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-        self._post(request)
+        self._send_text(telegram_text(alert))
 
     def send_test(self) -> None:
         if not self.bot_token or not self.chat_id:
